@@ -1,0 +1,10 @@
+.venv/
+**/node_modules/
+frontend/dist/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.sqlite*
+**/test-results/
+**/playwright-report/
+**/*.egg-info/

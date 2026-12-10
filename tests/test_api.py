@@ -97,3 +97,37 @@ def test_experiment_job_csv_and_report():
     assert report.status_code == 200
     assert "10 paired seeds" in report.text
     assert "Synthetic demonstration geometry" in report.text
+
+
+def test_serverless_demo_finishes_within_request_without_storage(monkeypatch):
+    from backend import store
+
+    monkeypatch.setattr(store, "SERVERLESS", True)
+    monkeypatch.setattr(store, "PERSISTENT", False)
+    assert client.get("/api/capabilities").json() == {
+        "saved_runs": False,
+        "max_experiment_runs": 100,
+    }
+    assert client.post("/api/scenarios", json={}).status_code == 409
+    assert client.post("/api/experiments", json={"runs": 500}).status_code == 422
+    response = client.post("/api/experiments", json={"runs": 10})
+    assert response.status_code == 202
+    job = response.json()
+    assert job["status"] == "complete"
+    assert len(job["result"]["samples"]) == 50
+    assert client.get(f"/api/experiments/{job['id']}").status_code == 404
+
+    result = job["result"]["summary"]["RoadPatch plan"]["collisions"]
+    report_response = client.post(
+        "/api/reports/session", json={"evaluation": {"runs": 10, **result}}
+    )
+    assert report_response.status_code == 200
+    assert "10 paired seeds" in report_response.text
+
+
+def test_session_report_rejects_incomplete_intervals():
+    response = client.post(
+        "/api/reports/session",
+        json={"evaluation": {"runs": 10, "mean": 2, "low": 1}},
+    )
+    assert response.status_code == 422

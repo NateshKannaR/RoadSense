@@ -1796,3 +1796,125 @@ progress {
 .vehicle-dynamics .form-grid {
   margin-top: 8px;
 }
+
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    #0c182c24 0%,
+    transparent 25%,
+    transparent 76%,
+    #06131945 100%
+  );
+  z-index: 0;
+}
+
+.survey-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  visibility: hidden;
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  padding: 7px 11px;
+  border: 1px solid #e6ad7680;
+  border-radius: 5px;
+  color: #f3e7d7;
+  background: #142127f5;
+  box-shadow: 0 6px 14px #06100d62;
+  text-align: center;
+}
+
+.survey-pin span {
+  color: #f3b780;
+  font: 500 9px/1.1 var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.survey-pin strong {
+  font: 500 13px/1.12 var(--mono);
+}
+
+.survey-flyover,
+.survey-inset {
+  position: absolute;
+  z-index: 3;
+  color: #e9f5f8;
+  border: 1px solid #839f9f88;
+  border-radius: 6px;
+  background: #14242ae8;
+  box-shadow: 0 4px 16px #07121646;
+}
+
+.survey-flyover {
+  top: 46px;
+  left: 12px;
+  padding: 7px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.survey-flyover svg,
+.survey-inset-head > svg {
+  color: var(--cyan);
+}
+
+.survey-flyover:hover,
+.survey-inset:hover {
+  border-color: #7be2ec;
+  background-color: #213b46;
+}
+
+.survey-inset {
+  bottom: 45px;
+  right: 12px;
+  padding: 7px 8px 6px;
+  width: 156px;
+  text-align: left;
+}
+
+.survey-inset-head,
+.survey-inset-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.survey-inset-open,
+.survey-inset-foot span {
+  margin-left: auto;
+}
+
+.survey-inset > svg {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(to right, #83b3b51a 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(to bottom, #83b3b51a 0 1px, transparent 1px 16px),
+    #101e26;
+}
+
+.survey-inset-foot {
+  font: 400 8px/1.15 var(--mono);
+  color: #bbd0d7;
+}
+
+@media (max-width: 730px) {
+  .survey-inset {
+    display: none;
+  }
+}

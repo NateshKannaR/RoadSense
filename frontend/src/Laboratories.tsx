@@ -26,7 +26,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, decimal, download, INR, waitForJob } from "./api";
+import { api, decimal, download, downloadCsv, INR, waitForJob } from "./api";
 import {
   Empty,
   ErrorBanner,
@@ -38,6 +38,7 @@ import {
 import { frameAt, usePlayback } from "./playback";
 import {
   weatherNames,
+  type Capabilities,
   type Evaluation,
   type Intervention,
   type Job,
@@ -537,7 +538,7 @@ export function Budget({
       });
       const output = await waitForJob<PlanResult>(
         "/optimisations",
-        job.id,
+        job,
         (state) =>
           setRunning(
             state.status === "queued"
@@ -995,12 +996,14 @@ export function Research({
   candidate,
   optimised,
   evaluation,
+  capabilities,
   setEvaluation,
 }: {
   scenario: Scenario;
   candidate: Intervention[];
   optimised?: PlanResult;
   evaluation?: ResearchData;
+  capabilities: Capabilities;
   setEvaluation: (data: ResearchData) => void;
 }) {
   const [runs, setRuns] = useState(100),
@@ -1039,7 +1042,7 @@ export function Research({
       });
       const result = await waitForJob<Evaluation>(
         "/experiments",
-        job.id,
+        job,
         (state) => setProgress(state.progress ?? 0),
       );
       setEvaluation({ id: job.id, result });
@@ -1059,9 +1062,11 @@ export function Research({
               value={runs}
               onChange={(e) => setRuns(Number(e.currentTarget.value))}
             >
-              {[10, 25, 100, 500, 1000].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
+              {[10, 25, 100, 500, 1000]
+                .filter((n) => n <= capabilities.max_experiment_runs)
+                .map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
             </select>
           </label>
           <label>
@@ -1168,13 +1173,24 @@ export function Research({
               </div>
               <p>{stats.limitations}</p>
               <div className="button-row">
-                <a
-                  className="button"
-                  href={"/api/experiments/" + evaluation.id + "/csv"}
-                  download
-                >
-                  <Download size={15} /> CSV samples
-                </a>
+                {capabilities.saved_runs ? (
+                  <a
+                    className="button"
+                    href={"/api/experiments/" + evaluation.id + "/csv"}
+                    download
+                  >
+                    <Download size={15} /> CSV samples
+                  </a>
+                ) : (
+                  <button
+                    className="button"
+                    onClick={() =>
+                      downloadCsv("roadpatch-samples.csv", stats.samples)
+                    }
+                  >
+                    <Download size={15} /> CSV samples
+                  </button>
+                )}
                 <button
                   className="button"
                   onClick={() =>
@@ -1261,12 +1277,14 @@ export function Research({
 
 export function Reports({
   scenario,
-  optimisationId,
-  experimentId,
+  optimisation,
+  experiment,
+  savedRuns,
 }: {
   scenario: Scenario;
-  optimisationId?: string;
-  experimentId?: string;
+  optimisation?: { id: string; result: PlanResult };
+  experiment?: ResearchData;
+  savedRuns: boolean;
 }) {
   const [report, setReport] = useState(""),
     [busy, setBusy] = useState(false),
@@ -1275,10 +1293,35 @@ export function Reports({
     setBusy(true);
     setError("");
     const query = new URLSearchParams();
-    if (optimisationId) query.set("optimisation_id", optimisationId);
-    if (experimentId) query.set("experiment_id", experimentId);
+    if (optimisation) query.set("optimisation_id", optimisation.id);
+    if (experiment) query.set("experiment_id", experiment.id);
     try {
-      setReport(await api<string>("/reports?" + query.toString(), scenario));
+      if (savedRuns) {
+        setReport(await api<string>("/reports?" + query.toString(), scenario));
+      } else {
+        const result = optimisation?.result;
+        const evaluation = experiment?.result;
+        setReport(
+          await api<string>("/reports/session", {
+            scenario,
+            plan: result ? overrides(result.plan) : [],
+            loss:
+              result?.baseline_loss != null && result.heldout_loss != null
+                ? {
+                    baseline_loss: result.baseline_loss,
+                    heldout_loss: result.heldout_loss,
+                    held_out_seeds: result.held_out_seeds,
+                  }
+                : undefined,
+            evaluation: evaluation
+              ? {
+                  runs: evaluation.runs,
+                  ...evaluation.summary["RoadPatch plan"].collisions,
+                }
+              : undefined,
+          }),
+        );
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1287,7 +1330,7 @@ export function Reports({
   }
   useEffect(() => {
     setReport("");
-  }, [scenario, optimisationId, experimentId]);
+  }, [scenario, optimisation, experiment]);
   return (
     <Panel
       title="Engineering Report"

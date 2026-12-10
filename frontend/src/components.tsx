@@ -24,6 +24,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { decimal } from "./api";
 import { frameAt, usePlayback } from "./playback";
 import Twin from "./Twin";
+import SurveyInset from "./SurveyInset";
 import {
   defaultLayers,
   weatherNames,
@@ -41,6 +42,7 @@ import {
 
 export const cameraModes: CameraMode[] = [
   "Cinematic",
+  "Survey flyover",
   "Bird’s-eye",
   "Driver",
   "Motorcycle",
@@ -50,6 +52,7 @@ export const cameraModes: CameraMode[] = [
 ];
 const layerLabels: Record<keyof Layers, string> = {
   risk: "Road risk heatmap",
+  contours: "Terrain contours",
   trajectories: "Vehicle trajectories",
   stopping: "Stopping envelopes",
   visibility: "Visibility estimates",
@@ -302,7 +305,9 @@ export function Stage({
       : defaultLayers,
   );
   const [flat, setFlat] = useState(false);
-  const [quality, setQuality] = useState<"low" | "high">("high");
+  const [quality, setQuality] = useState<"low" | "high">(
+    compact ? "low" : "high",
+  );
   const [menu, setMenu] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState("");
@@ -318,6 +323,13 @@ export function Stage({
     return () => window.removeEventListener("keydown", close);
   }, []);
   const activeCount = Object.values(layers).filter(Boolean).length;
+  const startFlyover = () => {
+    const playback = usePlayback.getState();
+    setMode("Survey flyover");
+    setFlat(false);
+    playback.setTime(0);
+    playback.setPlaying(true);
+  };
   return (
     <section
       ref={section}
@@ -385,6 +397,22 @@ export function Stage({
             {weatherNames[simulation?.weather || scenario.weather]}
           </div>
         </div>
+        {!compact && !flat && (
+          <>
+            <button
+              className="survey-flyover"
+              type="button"
+              onClick={startFlyover}
+            >
+              <Play size={13} fill="currentColor" /> Survey flyover
+            </button>
+            <SurveyInset
+              road={road}
+              simulation={simulation}
+              onOverhead={() => setMode("Bird’s-eye")}
+            />
+          </>
+        )}
         {menu && (
           <div className="layer-menu">
             <div className="menu-title">

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import * as THREE from "three";
 import { frameAt, usePlayback } from "./playback";
@@ -121,7 +122,13 @@ function terrainHeight(x: number, z: number, road: Road) {
         1.45,
     0,
   );
-  return nearest.y - 1.65 + blend * (broad + hill + 6);
+  const gullies =
+    4.7 * Math.sin(z * 0.047 - x * 0.026) * Math.cos(x * 0.021 + z * 0.012);
+  const ridge =
+    22 *
+    Math.sin(x * 0.007 - z * 0.012) ** 2 *
+    THREE.MathUtils.smoothstep(distance, 48, 270);
+  return nearest.y - 1.65 + blend * (broad + gullies + hill + ridge + 4);
 }
 
 function random(seed: number) {
@@ -133,10 +140,12 @@ function Ground({
   road,
   quality,
   weather,
+  contours,
 }: {
   road: Road;
   quality: "low" | "high";
   weather: Weather;
+  contours: boolean;
 }) {
   const data = useMemo(() => {
     const extent = Math.min(5000, Math.max(440, road.length * 0.72));
@@ -148,7 +157,7 @@ function Ground({
     ).rotateX(-Math.PI / 2);
     const position = geometry.getAttribute("position"),
       colors = [];
-    const palette = ["#314439", "#3c5140", "#4e6148", "#54664b", "#3d543e"].map(
+    const palette = ["#314834", "#3e5234", "#53623a", "#657044", "#777750"].map(
       (c) => new THREE.Color(c),
     );
     for (let i = 0; i < position.count; i++) {
@@ -169,6 +178,24 @@ function Ground({
     }
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
+    const normals = geometry.getAttribute("normal");
+    const stone = new THREE.Color("#817760");
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        z = position.getZ(i);
+      const scree =
+        1 -
+        THREE.MathUtils.smoothstep(
+          normals.getY(i) + Math.sin(x * 0.12 + z * 0.19) * 0.12,
+          0.57,
+          0.89,
+        );
+      for (const [axis, component] of [stone.r, stone.g, stone.b].entries()) {
+        const c = i * 3 + axis;
+        colors[c] = THREE.MathUtils.lerp(colors[c], component, scree * 0.72);
+      }
+    }
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     const rng = random(3349),
       trees: {
         x: number;
@@ -190,7 +217,10 @@ function Ground({
         )
       )
         continue;
-      const size = 2.5 + rng() * 6.4;
+      const cluster =
+        Math.sin(x * 0.027 + z * 0.038) + Math.cos(z * 0.041 - x * 0.013);
+      if (rng() > 0.65 + cluster * 0.14) continue;
+      const size = 3 + rng() ** 1.6 * 9.8;
       trees.push({
         x,
         y: terrainHeight(x, z, road),
@@ -205,17 +235,28 @@ function Ground({
     return { geometry, trees };
   }, [road, quality]);
   const tops = useRef<THREE.InstancedMesh>(null);
+  const understory = useRef<THREE.InstancedMesh>(null);
   const trunks = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     const dummy = new THREE.Object3D();
     data.trees.forEach((tree, i) => {
-      dummy.position.set(tree.x, tree.y + tree.size * 0.62, tree.z);
-      dummy.rotation.set(0, tree.angle, 0);
-      dummy.scale.set(tree.size * 0.31, tree.size * 0.72, tree.size * 0.31);
+      dummy.position.set(tree.x, tree.y + tree.size * 0.63, tree.z);
+      dummy.rotation.set(tree.angle * 0.06, tree.angle, 0);
+      dummy.scale.set(tree.size * 0.39, tree.size * 0.44, tree.size * 0.32);
       dummy.updateMatrix();
       tops.current?.setMatrixAt(i, dummy.matrix);
-      tops.current?.setColorAt(i, new THREE.Color(tree.color));
-      dummy.position.y = tree.y + tree.size * 0.25;
+      const foliage = new THREE.Color(tree.color);
+      tops.current?.setColorAt(i, foliage);
+      dummy.position.set(
+        tree.x + tree.size * 0.14,
+        tree.y + tree.size * 0.42,
+        tree.z + tree.size * 0.16,
+      );
+      dummy.scale.set(tree.size * 0.34, tree.size * 0.33, tree.size * 0.39);
+      dummy.updateMatrix();
+      understory.current?.setMatrixAt(i, dummy.matrix);
+      understory.current?.setColorAt(i, foliage.multiplyScalar(0.78));
+      dummy.position.set(tree.x, tree.y + tree.size * 0.25, tree.z);
       dummy.scale.set(tree.size * 0.05, tree.size * 0.5, tree.size * 0.05);
       dummy.updateMatrix();
       trunks.current?.setMatrixAt(i, dummy.matrix);
@@ -225,12 +266,41 @@ function Ground({
       if (tops.current.instanceColor)
         tops.current.instanceColor.needsUpdate = true;
     }
+    if (understory.current) {
+      understory.current.instanceMatrix.needsUpdate = true;
+      if (understory.current.instanceColor)
+        understory.current.instanceColor.needsUpdate = true;
+    }
     if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
   }, [data]);
   return (
     <>
       <mesh geometry={data.geometry} receiveShadow>
         <meshStandardMaterial
+          key={String(contours)}
+          onBeforeCompile={(shader) => {
+            shader.vertexShader =
+              "varying vec3 groundPoint;\n" +
+              shader.vertexShader.replace(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\ngroundPoint = position;",
+              );
+            shader.fragmentShader =
+              "varying vec3 groundPoint;\n" +
+              shader.fragmentShader.replace(
+                "#include <color_fragment>",
+                `
+              #include <color_fragment>
+              vec2 grainPoint = groundPoint.xz * 1.34;
+              float grain = fract(sin(dot(floor(grainPoint), vec2(12.9898, 78.233))) * 43758.5453);
+              diffuseColor.rgb *= mix(0.88, 1.12, grain);
+              ${contours ? "float interval = groundPoint.y / 5.0; float contour = 1.0 - smoothstep(0.0, max(0.035, fwidth(interval) * 1.25), abs(fract(interval + .5) - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.39,.59,.58), contour * .38);" : ""}
+            `,
+              );
+          }}
+          customProgramCacheKey={() =>
+            contours ? "survey-terrain" : "terrain"
+          }
           vertexColors
           color={weather === "rain" ? "#9faab0" : "#dae3d9"}
           roughness={0.99}
@@ -242,9 +312,19 @@ function Ground({
         castShadow={quality === "high"}
         receiveShadow
       >
-        <coneGeometry args={[1, 1.7, 5]} />
-        <meshStandardMaterial roughness={0.94} />
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial roughness={0.94} flatShading />
       </instancedMesh>
+      {quality === "high" && (
+        <instancedMesh
+          ref={understory}
+          args={[undefined, undefined, data.trees.length]}
+          receiveShadow
+        >
+          <icosahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial roughness={0.95} flatShading />
+        </instancedMesh>
+      )}
       <instancedMesh
         ref={trunks}
         args={[undefined, undefined, data.trees.length]}
@@ -579,6 +659,14 @@ function VehicleModel({
           </mesh>
         )),
       )}
+      <mesh position={[0, 0.57, length / 2 + 0.013]}>
+        <boxGeometry args={[width * 0.82, 0.13, 0.04]} />
+        <meshStandardMaterial
+          color="#fff5d1"
+          emissive="#ffdf9b"
+          emissiveIntensity={0.55}
+        />
+      </mesh>
       <mesh position={[0, 0.55, -length / 2 - 0.025]}>
         <boxGeometry args={[width * 0.8, 0.16, 0.045]} />
         <meshStandardMaterial
@@ -628,12 +716,28 @@ function Camera({
     target.copy(focus);
     if (mode === "Bird’s-eye") {
       desired.copy(focus).add(new THREE.Vector3(-1, 330 * viewScale, 8));
+    } else if (mode === "Survey flyover") {
+      const progress = THREE.MathUtils.smoothstep(
+        usePlayback.getState().time / 30,
+        0,
+        1,
+      );
+      const start = Math.max(0, road.focus - 160);
+      const end = Math.min(road.length, road.focus + 140);
+      const chainage = THREE.MathUtils.lerp(start, end, progress);
+      const position = roadPosition(road, chainage, -34).position;
+      desired
+        .copy(position)
+        .add(new THREE.Vector3(0, 28 + 9 * Math.sin(progress * Math.PI), 0));
+      target.copy(
+        roadPosition(road, Math.min(road.length, chainage + 37)).position,
+      );
     } else if (mode === "Cinematic") {
-      target.add(new THREE.Vector3(-47 * viewScale, -3, -2));
+      target.add(new THREE.Vector3(-39 * viewScale, 0, -9));
       desired
         .copy(target)
         .add(
-          new THREE.Vector3(112 * viewScale, 155 * viewScale, 168 * viewScale),
+          new THREE.Vector3(105 * viewScale, 137 * viewScale, 160 * viewScale),
         );
     } else if (mode === "Roadside sensor") {
       const here = roadPosition(
@@ -683,7 +787,8 @@ function Camera({
     camera.position.lerp(desired, blend);
     orient.lerp(target, blend);
     camera.lookAt(orient);
-  });
+    camera.updateMatrixWorld();
+  }, -1);
   return mode === "Free camera" ? (
     <OrbitControls
       makeDefault
@@ -691,6 +796,53 @@ function Camera({
       maxPolarAngle={Math.PI * 0.49}
     />
   ) : null;
+}
+
+function SurveyPin({
+  road,
+  label,
+}: {
+  road: Road;
+  label: RefObject<HTMLDivElement | null>;
+}) {
+  const at = useMemo(() => roadPosition(road, road.focus).position, [road]);
+  const projected = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(({ camera, size }) => {
+    if (!label.current) return;
+    projected.copy(at);
+    projected.y += 12;
+    projected.project(camera);
+    const visible =
+      Math.abs(projected.x) < 0.96 &&
+      Math.abs(projected.y) < 0.88 &&
+      projected.z < 1 &&
+      projected.z > -1;
+    label.current.style.visibility = visible ? "visible" : "hidden";
+    if (visible) {
+      const x = (projected.x * 0.5 + 0.5) * size.width;
+      const y = (0.5 - projected.y * 0.5) * size.height;
+      label.current.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
+  });
+
+  return (
+    <group position={at}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.19, 0]}>
+        <ringGeometry args={[4.1, 4.65, 48]} />
+        <meshBasicMaterial
+          color="#ffc389"
+          transparent
+          opacity={0.82}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0, 6, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, 12, 5]} />
+        <meshBasicMaterial color="#ffc389" transparent opacity={0.72} />
+      </mesh>
+    </group>
+  );
 }
 
 function Conflicts({
@@ -966,6 +1118,9 @@ export default function Twin({
   obstacle?: boolean;
   sensorRange?: number;
 }) {
+  const pin = useRef<HTMLDivElement>(null);
+  const annotate =
+    layers.risk && (mode === "Cinematic" || mode === "Survey flyover");
   const [available] = useState(() => {
     try {
       return Boolean(document.createElement("canvas").getContext("webgl2"));
@@ -982,67 +1137,102 @@ export default function Twin({
     night = weather === "night";
   return (
     <TwinBoundary fallback={fallback}>
-      <Canvas
-        dpr={[0.75, quality === "high" ? 1.4 : 1]}
-        camera={{ position: [120, 160, 180], fov: 42, near: 0.55, far: 10000 }}
-        gl={{
-          antialias: quality === "high",
-          powerPreference: "high-performance",
-        }}
-      >
-        <color
-          attach="background"
-          args={[night ? "#0b192b" : fog ? "#a7bbc2" : "#8eacaf"]}
-        />
-        <fog
-          attach="fog"
-          args={[
-            night ? "#162539" : fog ? "#a9bdc4" : "#8eacaf",
-            fog ? 38 : 250,
-            fog ? 300 : 860,
-          ]}
-        />
-        <ambientLight
-          intensity={night ? 0.55 : 1.57}
-          color={night ? "#809de7" : "#d5e8ec"}
-        />
-        <hemisphereLight
-          args={[night ? "#88a7e9" : "#d4ece9", "#606142", night ? 0.4 : 1.05]}
-        />
-        <directionalLight
-          position={[-130, 175, -125]}
-          color={night ? "#82a8fc" : "#fff2c9"}
-          intensity={night ? 1.05 : 2.05}
-        />
-        <Ground road={road} quality={quality} weather={weather} />
-        <RoadMesh
-          road={road}
-          weather={weather}
-          layers={layers}
-          simulation={simulation}
-          sensorRange={sensorRange}
-        />
-        {simulation?.vehicles.map((vehicle) => (
-          <VehicleModel
-            key={vehicle.id}
-            vehicle={vehicle}
+      <div className="twin-render">
+        <Canvas
+          shadows={quality === "high"}
+          dpr={[0.75, quality === "high" ? 1.35 : 1]}
+          camera={{
+            position: [120, 160, 180],
+            fov: 42,
+            near: 0.55,
+            far: 10000,
+          }}
+          gl={{
+            antialias: quality === "high",
+            powerPreference: "high-performance",
+          }}
+        >
+          <color
+            attach="background"
+            args={[night ? "#0b192b" : fog ? "#a7bbc2" : "#a8b9b1"]}
+          />
+          <fog
+            attach="fog"
+            args={[
+              night ? "#162539" : fog ? "#a9bdc4" : "#a8b9b1",
+              fog ? 38 : 195,
+              fog ? 300 : 630,
+            ]}
+          />
+          <ambientLight
+            intensity={night ? 0.43 : 0.88}
+            color={night ? "#809de7" : "#d5e8ec"}
+          />
+          <hemisphereLight
+            args={[
+              night ? "#88a7e9" : "#d4ece9",
+              "#606142",
+              night ? 0.4 : 1.05,
+            ]}
+          />
+          <directionalLight
+            position={[-136, 122, -82]}
+            color={night ? "#82a8fc" : "#ffedbe"}
+            intensity={night ? 0.92 : 2.2}
+            castShadow={quality === "high"}
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-220}
+            shadow-camera-right={220}
+            shadow-camera-top={190}
+            shadow-camera-bottom={-190}
+            shadow-camera-far={570}
+            shadow-normalBias={0.37}
+            shadow-bias={-0.0003}
+          />
+          <Ground
+            road={road}
+            quality={quality}
+            weather={weather}
+            contours={layers.contours}
+          />
+          {annotate && <SurveyPin road={road} label={pin} />}
+          <RoadMesh
+            road={road}
+            weather={weather}
+            layers={layers}
+            simulation={simulation}
+            sensorRange={sensorRange}
+          />
+          {simulation?.vehicles.map((vehicle) => (
+            <VehicleModel
+              key={vehicle.id}
+              vehicle={vehicle}
+              road={road}
+              simulation={simulation}
+              stopping={layers.stopping}
+            />
+          ))}
+          {layers.conflicts && (
+            <Conflicts road={road} simulation={simulation} />
+          )}
+          {(road.crossing || obstacle) && (
+            <Crossing road={road} simulation={simulation} obstacle={obstacle} />
+          )}
+          {weather === "rain" && quality === "high" && <Rain road={road} />}
+          <Camera
             road={road}
             simulation={simulation}
-            stopping={layers.stopping}
+            mode={mode}
+            selected={selected}
           />
-        ))}
-        {layers.conflicts && <Conflicts road={road} simulation={simulation} />}
-        {(road.crossing || obstacle) && (
-          <Crossing road={road} simulation={simulation} obstacle={obstacle} />
+        </Canvas>
+        {annotate && (
+          <div ref={pin} className="survey-pin">
+            <span>FOCUS SEGMENT</span>
+            <strong>{Math.round(road.focus).toLocaleString()} m</strong>
+          </div>
         )}
-        {weather === "rain" && quality === "high" && <Rain road={road} />}
-        <Camera
-          road={road}
-          simulation={simulation}
-          mode={mode}
-          selected={selected}
-        />
-      </Canvas>
+      </div>
     </TwinBoundary>
   );
 }

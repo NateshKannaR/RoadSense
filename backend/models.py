@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from simulation.interventions import LIBRARY
 
@@ -96,3 +96,31 @@ class ManualRoad(BaseModel):
     occluders: list[tuple[float, float, Annotated[float, Field(gt=0, le=500)]]] = Field(
         default_factory=list, max_length=40
     )
+
+
+class ReportLoss(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    baseline_loss: float
+    heldout_loss: float
+    held_out_seeds: list[int] = Field(max_length=30)
+
+
+class ReportEvaluation(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    runs: int = Field(ge=1, le=1000)
+    mean: float = Field(ge=0)
+    low: float | None = None
+    high: float | None = None
+
+    @model_validator(mode="after")
+    def valid_interval(self):
+        if (self.low is None) != (self.high is None):
+            raise ValueError("Supply both interval bounds or neither.")
+        if self.low is not None and not self.low <= self.mean <= self.high:
+            raise ValueError("The interval must contain the mean.")
+        return self
+
+
+class SessionReport(Plan):
+    loss: ReportLoss | None = None
+    evaluation: ReportEvaluation | None = None

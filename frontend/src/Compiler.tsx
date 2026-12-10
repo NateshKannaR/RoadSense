@@ -210,12 +210,14 @@ export default function Compiler({
   selectedCode,
   onDiagnose,
   onImport,
+  canSave,
 }: {
   road: Road;
   analysis?: Analysis;
   selectedCode: string;
   onDiagnose: (code: string) => void;
   onImport: (road: Road) => void;
+  canSave: boolean;
 }) {
   const [index, setIndex] = useState(
     road.segments.findIndex((s) => s.s >= road.focus),
@@ -408,91 +410,98 @@ export default function Compiler({
           </p>
         </Panel>
         <Panel title="Import or Define a Road" icon={<FileUp size={17} />}>
-          <form className="panel-body stack" onSubmit={submit}>
-            <div className="segmented">
-              <button
-                type="button"
-                className={mode === "file" ? "selected" : ""}
-                onClick={() => setMode("file")}
-              >
-                Upload geometry
-              </button>
-              <button
-                type="button"
-                className={mode === "manual" ? "selected" : ""}
-                onClick={() => setMode("manual")}
-              >
-                Manual geometry
-              </button>
-            </div>
-            <div className="form-grid">
-              <label>
-                Corridor name
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.currentTarget.value)}
-                  placeholder="Optional"
-                />
-              </label>
-              <label>
-                Width (m)
-                <input
-                  type="number"
-                  min="2"
-                  max="30"
-                  step=".1"
-                  value={width}
-                  onChange={(e) => setWidth(e.currentTarget.value)}
-                  placeholder="Optional"
-                />
-              </label>
-              {mode === "file" ? (
+          {canSave ? (
+            <form className="panel-body stack" onSubmit={submit}>
+              <div className="segmented">
+                <button
+                  type="button"
+                  className={mode === "file" ? "selected" : ""}
+                  onClick={() => setMode("file")}
+                >
+                  Upload geometry
+                </button>
+                <button
+                  type="button"
+                  className={mode === "manual" ? "selected" : ""}
+                  onClick={() => setMode("manual")}
+                >
+                  Manual geometry
+                </button>
+              </div>
+              <div className="form-grid">
                 <label>
-                  Road data file
+                  Corridor name
                   <input
-                    type="file"
-                    accept=".geojson,.json,.gpx,.csv,.osm"
-                    onChange={(e) => setFile(e.currentTarget.files?.[0])}
+                    value={name}
+                    onChange={(e) => setName(e.currentTarget.value)}
+                    placeholder="Optional"
                   />
                 </label>
-              ) : (
-                <>
+                <label>
+                  Width (m)
+                  <input
+                    type="number"
+                    min="2"
+                    max="30"
+                    step=".1"
+                    value={width}
+                    onChange={(e) => setWidth(e.currentTarget.value)}
+                    placeholder="Optional"
+                  />
+                </label>
+                {mode === "file" ? (
                   <label>
-                    Speed tag (km/h)
+                    Road data file
                     <input
-                      type="number"
-                      min="5"
-                      max="160"
-                      value={manualSpeed}
-                      onChange={(e) => setManualSpeed(e.currentTarget.value)}
-                      placeholder="Optional"
+                      type="file"
+                      accept=".geojson,.json,.gpx,.csv,.osm"
+                      onChange={(e) => setFile(e.currentTarget.files?.[0])}
                     />
                   </label>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={crossing}
-                      onChange={(e) => setCrossing(e.currentTarget.checked)}
-                    />{" "}
-                    Model a crossing
-                  </label>
-                  <label className="wide">
-                    Local points, x,z[,elevation] in metres
-                    <textarea
-                      rows={4}
-                      value={points}
-                      onChange={(e) => setPoints(e.currentTarget.value)}
-                    />
-                  </label>
-                </>
-              )}
-            </div>
-            {error && <ErrorBanner message={error} />}
-            <button className="button primary self-start" disabled={busy}>
-              <FileUp size={16} />
-              {busy ? "Importing…" : "Load and analyse"}
-            </button>
-          </form>
+                ) : (
+                  <>
+                    <label>
+                      Speed tag (km/h)
+                      <input
+                        type="number"
+                        min="5"
+                        max="160"
+                        value={manualSpeed}
+                        onChange={(e) => setManualSpeed(e.currentTarget.value)}
+                        placeholder="Optional"
+                      />
+                    </label>
+                    <label className="check-field">
+                      <input
+                        type="checkbox"
+                        checked={crossing}
+                        onChange={(e) => setCrossing(e.currentTarget.checked)}
+                      />{" "}
+                      Model a crossing
+                    </label>
+                    <label className="wide">
+                      Local points, x,z[,elevation] in metres
+                      <textarea
+                        rows={4}
+                        value={points}
+                        onChange={(e) => setPoints(e.currentTarget.value)}
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
+              {error && <ErrorBanner message={error} />}
+              <button className="button primary self-start" disabled={busy}>
+                <FileUp size={16} />
+                {busy ? "Importing…" : "Load and analyse"}
+              </button>
+            </form>
+          ) : (
+            <Empty>
+              The hosted demo uses the built-in corridors. A connected database
+              enables custom road imports.
+            </Empty>
+          )}
         </Panel>
       </div>
       <div className="stack">

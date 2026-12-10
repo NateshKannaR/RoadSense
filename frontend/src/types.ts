@@ -195,7 +195,9 @@ export type Interval = {
   high: number | null;
   n: number;
 };
+export type Capabilities = { saved_runs: boolean; max_experiment_runs: number };
 export type Evaluation = {
+  samples: Record<string, string | number | null>[];
   runs: number;
   sample_count: number;
   seed_start: number;
@@ -216,6 +218,7 @@ export type Job<T> = {
 
 export type CameraMode =
   | "Cinematic"
+  | "Survey flyover"
   | "Bird’s-eye"
   | "Driver"
   | "Motorcycle"
@@ -224,6 +227,7 @@ export type CameraMode =
   | "Follow vehicle";
 export type Layers = {
   risk: boolean;
+  contours: boolean;
   trajectories: boolean;
   stopping: boolean;
   visibility: boolean;
@@ -235,6 +239,7 @@ export type Layers = {
 };
 export const defaultLayers: Layers = {
   risk: true,
+  contours: false,
   trajectories: false,
   stopping: false,
   visibility: false,

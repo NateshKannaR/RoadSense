@@ -28,6 +28,10 @@ npm --prefix frontend run dev
 
 Open Vite at [localhost:5173](http://localhost:5173/).
 
+### Vercel
+
+The repository defines a public Vite website, a public API gateway, and a private FastAPI service. Use the repository root as the Vercel project root. See the [Vercel deployment guide](docs/vercel.md) for service routing, the private binding, local verification, and database setup.
+
 ### Docker
 
 ```bash
@@ -44,7 +48,7 @@ Open [localhost:3000](http://127.0.0.1:3000/). Compose keeps SQLite in the `road
 4. In **GhostRoad Lab**, inject a sensor or communications outage. The system enters a conservative caution mode when usable observations are absent.
 5. In **Research Lab**, run 100 paired seeds. Export CSV and JSON, then generate a Markdown report from **Engineering Reports**.
 
-The visual layers menu provides a 2D fallback and graphics quality switch. The scenario dialog controls weather, traffic composition, seed, speed, reaction parameters, compliance and vehicle dynamics overrides.
+Use **Survey flyover** for a replay-synchronised route camera, or select the live corridor inset for an overhead view. The visual layers menu provides terrain contours, a 2D fallback, and a graphics quality switch. The scenario dialog controls weather, traffic composition, seed, speed, reaction parameters, compliance and vehicle dynamics overrides.
 
 ## Architecture
 

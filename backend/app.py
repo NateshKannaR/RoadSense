@@ -15,6 +15,7 @@ from backend.models import (
     Optimise,
     Plan,
     Scenario,
+    SessionReport,
     Weather,
 )
 from backend.report import report
@@ -23,7 +24,7 @@ from optimisation.solver import optimise
 from simulation.diagnostics import analyze
 from simulation.engine import simulate
 from simulation.geometry import compile_road, demo_roads, parse_road
-from simulation.interventions import LIBRARY
+from simulation.interventions import LIBRARY, placements
 
 app = FastAPI(
     title="BenX RoadPatch",
@@ -50,6 +51,21 @@ def plan_data(request, road):
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/capabilities")
+def capabilities():
+    return {
+        "saved_runs": store.PERSISTENT,
+        "max_experiment_runs": 100 if store.SERVERLESS else 1000,
+    }
+
+
+def require_storage():
+    if not store.PERSISTENT:
+        raise HTTPException(
+            409, "Saving custom roads and scenarios requires a connected database."
+        )
 
 
 @app.get("/api/roads")
@@ -87,6 +103,7 @@ def save_road(spec):
 
 @app.post("/api/roads/import", status_code=201)
 def import_road(payload: ImportRoad):
+    require_storage()
     try:
         spec = parse_road(payload.content, payload.format, payload.name, payload.width)
     except (ValueError, TypeError, KeyError, IndexError, ParseError) as error:
@@ -96,6 +113,7 @@ def import_road(payload: ImportRoad):
 
 @app.post("/api/roads/manual", status_code=201)
 def manual_road(payload: ManualRoad):
+    require_storage()
     return save_road(
         {
             "region": "User-configured road",
@@ -114,6 +132,7 @@ def interventions():
 
 @app.post("/api/scenarios", status_code=201)
 def save_scenario(payload: Scenario):
+    require_storage()
     get_road(payload.road_id)
     identifier = uuid4().hex
     scenario = {"id": identifier, **payload.model_dump()}
@@ -181,6 +200,16 @@ async def simulation_stream(websocket: WebSocket, identifier: str):
 
 def enqueue(category, work):
     identifier = uuid4().hex
+    if store.SERVERLESS:
+        # The function must finish the computation before responding.
+        result = {
+            "id": identifier,
+            "status": "complete",
+            "progress": 1,
+            "result": work(lambda _: None),
+        }
+        store.put(identifier, category, result)
+        return result
     store.put(
         identifier, category, {"id": identifier, "status": "queued", "progress": 0}
     )
@@ -251,6 +280,10 @@ def optimisation(payload: Optimise):
 
 @app.post("/api/experiments", status_code=202)
 def start_experiment(payload: Experiment):
+    if store.SERVERLESS and payload.runs > 100:
+        raise HTTPException(
+            422, "The hosted lab supports up to 100 paired seeds per run."
+        )
     road = get_road(payload.scenario.road_id)
     plan = plan_data(payload, road)
     return enqueue(
@@ -323,8 +356,40 @@ def create_report(
     )
 
 
+@app.post("/api/reports/session", response_class=PlainTextResponse)
+def create_session_report(payload: SessionReport):
+    scenario = payload.scenario
+    road = get_road(scenario.road_id)
+    plan = placements(road, plan_data(payload, road))
+    result = {"plan": plan, **(payload.loss.model_dump() if payload.loss else {})}
+    evaluation = None
+    if payload.evaluation:
+        evaluation = {
+            "runs": payload.evaluation.runs,
+            "summary": {
+                "RoadPatch plan": {
+                    "collisions": payload.evaluation.model_dump(exclude={"runs"})
+                }
+            },
+        }
+    return (
+        report(
+            road,
+            analyze(road, scenario.weather, scenario.speed),
+            scenario.model_dump(),
+            result,
+            evaluation,
+        )
+        + "\n_This report includes results supplied by the current browser session._\n"
+    )
+
+
 dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
-if (dist / "index.html").is_file() and (dist / "assets").is_dir():
+if (
+    not store.SERVERLESS
+    and (dist / "index.html").is_file()
+    and (dist / "assets").is_dir()
+):
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="frontend-assets")
 
     @app.get("/{path:path}", include_in_schema=False)

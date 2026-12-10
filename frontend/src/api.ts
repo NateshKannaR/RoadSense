@@ -31,16 +31,16 @@ export async function api<T>(
 
 export async function waitForJob<T>(
   path: string,
-  id: string,
+  job: Job<T>,
   onProgress: (job: Job<T>) => void,
 ): Promise<T> {
   for (;;) {
-    const job = await api<Job<T>>(path + "/" + id);
     onProgress(job);
     if (job.status === "complete" && job.result) return job.result;
     if (job.status === "failed")
       throw new Error(job.error || "Calculation failed.");
     await new Promise((resolve) => setTimeout(resolve, 450));
+    job = await api<Job<T>>(path + "/" + job.id);
   }
 }
 
@@ -57,3 +57,22 @@ export const INR = (value: number) =>
   "₹" + Math.round(value).toLocaleString("en-IN");
 export const decimal = (value: number | null | undefined, digits = 1) =>
   value == null ? "—" : value.toFixed(digits);
+
+export function downloadCsv(
+  name: string,
+  samples: Record<string, string | number | null>[],
+) {
+  const columns = Object.keys(samples[0] ?? {});
+  const cell = (value: string | number | null) =>
+    typeof value === "string"
+      ? '"' + value.replaceAll('"', '""') + '"'
+      : String(value ?? "");
+  const records = samples.map((row) =>
+    columns.map((column) => cell(row[column])).join(","),
+  );
+  download(
+    name,
+    "text/csv",
+    [columns.join(","), ...records].join("\r\n") + "\r\n",
+  );
+}

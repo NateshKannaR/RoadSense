@@ -12,11 +12,23 @@ test("mission control renders the actual twin and synchronised replay", async ({
   await expect(page.getByText("Engine online")).toBeVisible();
   await expect(page.locator(".scene canvas")).toBeVisible();
   await expect(page.getByText("Active vehicles")).toBeVisible();
+  await expect(page.getByText("FOCUS SEGMENT", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Survey flyover" }).click();
+  await expect(page.getByLabel("Camera mode")).toHaveValue("Survey flyover");
+  await page.getByRole("button", { name: "Pause simulation" }).click();
+  await page
+    .getByRole("button", { name: "Open overhead survey camera" })
+    .click();
+  await expect(page.getByLabel("Camera mode")).toHaveValue("Bird’s-eye");
+
   await expect(
     page.getByRole("button", { name: /Simulated contact/ }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Visual layers" }).click();
   await page.getByRole("checkbox", { name: "Vehicle trajectories" }).check();
+  await page.getByRole("checkbox", { name: "Terrain contours" }).check();
   await page.getByRole("button", { name: "2D view" }).click();
   await expect(
     page.getByRole("img", { name: "2D simulation road and vehicles" }),

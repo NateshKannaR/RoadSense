@@ -51,6 +51,7 @@ import { usePlayback } from "./playback";
 import {
   initialScenario,
   type Analysis,
+  type Capabilities,
   type Diagnostic,
   type Evaluation,
   type Intervention,
@@ -195,6 +196,10 @@ export default function App() {
     ),
     [error, setError] = useState("");
   const [refetch, setRefetch] = useState(0);
+  const [capabilities, setCapabilities] = useState<Capabilities>({
+    saved_runs: true,
+    max_experiment_runs: 1000,
+  });
   const current = pages.find((p) => p.id === page) ?? pages[0];
   const resetPlayback = () => {
     const state = usePlayback.getState();
@@ -234,8 +239,10 @@ export default function App() {
     Promise.all([
       api<RoadSummary[]>("/roads", undefined, abort.signal),
       api<Treatment[]>("/interventions", undefined, abort.signal),
+      api<Capabilities>("/capabilities", undefined, abort.signal),
     ])
-      .then(([list, items]) => {
+      .then(([list, items, settings]) => {
+        setCapabilities(settings);
         setRoads(list);
         setLibrary(items);
         setStatus("connected");
@@ -501,6 +508,7 @@ export default function App() {
               selectedCode={selectedCode}
               onDiagnose={setSelectedCode}
               onImport={importRoad}
+              canSave={capabilities.saved_runs}
             />
           )}
           {road && page === "ghostroad-lab" && (
@@ -557,6 +565,7 @@ export default function App() {
               candidate={candidate}
               optimised={optimised?.result}
               evaluation={evaluation}
+              capabilities={capabilities}
               setEvaluation={(completed) => {
                 if (activeScenario.current === scenario)
                   setEvaluation(completed);
@@ -566,8 +575,9 @@ export default function App() {
           {road && page === "engineering-reports" && (
             <Reports
               scenario={scenario}
-              optimisationId={optimised?.id}
-              experimentId={evaluation?.id}
+              optimisation={optimised}
+              experiment={evaluation}
+              savedRuns={capabilities.saved_runs}
             />
           )}
           <footer className="content-footer">

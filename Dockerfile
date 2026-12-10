@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt \
     && useradd --uid 10001 --create-home roadpatch \
     && mkdir /data \
     && chown roadpatch /data
+RUN chmod -R a+rX /app
 USER roadpatch
 ENV ROADPATCH_DB=/data/roadpatch.sqlite PYTHONUNBUFFERED=1
 EXPOSE 3000

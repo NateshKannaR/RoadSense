@@ -1,0 +1,35 @@
+# BenX RoadPatch evaluation
+
+## Experimental design
+
+Synthetic Valparai Ghat · Hairpin 07, mixed traffic, 40-second horizon, 0.2-second physics step. Installation cap ₹175,000 and annual maintenance cap ₹28,000. The optimiser used seeds [11, 27, 43, 71] and reserved [103, 117, 139, 163] for its independent weather-stratified check. The separate five-treatment batch used seeds 2027–2126, rotating day, heavy rain and night with matched traffic and weather within each seed. There are 100 runs per treatment and 500 scenario executions.
+
+## Observed simulation outcomes
+
+| Treatment | Contacts/run [95% CI] | Serious conflicts/run | Time to focus (s) | Minimum stopping margin (m) |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 2.380 [2.261, 2.499] | 1.170 | 9.33 | -39.17 |
+| Static signage | 2.440 [2.304, 2.576] | 1.130 | 9.95 | -30.76 |
+| Dynamic advisory | 2.190 [2.034, 2.346] | 1.560 | 10.88 | -24.73 |
+| GhostRoad | 1.360 [1.229, 1.491] | 1.870 | 12.04 | -29.57 |
+| RoadPatch plan | 1.080 [0.976, 1.184] | 2.010 | 10.04 | -17.94 |
+
+The optimiser selected **Improved road markings, Visibility improvements** for **₹163,000** installation plus **₹15,800/year** in illustrative upkeep. Its robust held-out objective was 96.54 for baseline and 55.80 for the plan. The objective combines contact count, serious conflicts, excess speed, stopping deficit and time to focus, with a 40% weight on the worst weather stratum. Lower is preferred.
+
+The separate batch found a paired mean difference of **-1.300 contacts/run** (95% t interval -1.445 to -1.155) and **+0.840 serious conflicts/run** (interval +0.684 to +0.996) for the RoadPatch plan versus baseline. Contact pairs are omitted from the serious-conflict count for that same run. A shift from contacts to serious conflicts can increase the latter count. Inspect both metrics, rather than treating the objective as a single crash forecast.
+
+## Curated replay
+
+Daytime, seed 17, Valparai. Baseline 1 contact and 2 serious conflicts. Markings plus reflective markers produce 0 contacts and 2 serious conflicts for the same initial state. The model grants extra preview and reduces lateral excursion, which changes separation and encounter timing. This case was chosen for demonstration. The separate batch measures variation.
+
+## Reproduce
+
+```bash
+.venv/bin/python -m scripts.evaluate --runs 100
+```
+
+Raw samples are in [experiments/valparai-samples.csv](../experiments/valparai-samples.csv). Structured metrics, effective sample counts, sensitivity, solver frontier and provenance are in [experiments/valparai-summary.json](../experiments/valparai-summary.json). Wall-clock processing latency varies by machine.
+
+## Limits
+
+The deliberately constrained, synthetic encounters are neither traffic-volume forecasts nor field crash rates. The t intervals quantify model-sample variation under the selected seed and scenario distributions. They do not cover structural uncertainty from unmeasured friction, geometry, driver response, network reliability or deployment conditions. TTC and post-encroachment time are conditional quantities with effective counts in the JSON. Reported post-encroachment time is separation in crossing times at the focus station, not a field conflict-zone estimate.

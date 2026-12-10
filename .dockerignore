@@ -1,0 +1,17 @@
+.git
+.venv
+**/__pycache__
+.pytest_cache
+frontend/node_modules
+frontend/dist
+frontend/playwright-report
+frontend/test-results
+*.sqlite*
+.github
+assets
+datasets
+docs
+experiments/valparai-*
+scripts
+submission
+tests

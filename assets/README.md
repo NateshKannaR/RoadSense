@@ -1,0 +1,6 @@
+# Assets and frontend credits
+
+- Terrain, road, markings, barriers, vehicles, foliage and overlays are original procedural geometry from the renderer in `frontend/src/Twin.tsx`. The built-in scenes require no external image service or downloaded terrain assets.
+- Fontsource bundles DM Sans, Manrope and IBM Plex Mono with their respective SIL Open Font License terms. [Fontsource](https://fontsource.org/) · [DM Sans](https://github.com/googlefonts/dm-fonts) · [Manrope](https://github.com/sharanda/manrope) · [IBM Plex](https://github.com/IBM/plex)
+- Icons are from Lucide. [Lucide license](https://lucide.dev/license)
+- The UI uses React, TypeScript and Vite, Three.js, React Three Fiber and Drei, Zustand, Recharts, MapLibre GL JS, Tailwind CSS and Motion. Package versions and dependency licenses are available from the lockfile and distribution packages. [React](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Vite](https://vite.dev/) · [Three.js](https://threejs.org/) · [React Three Fiber](https://r3f.docs.pmnd.rs/) · [Drei](https://drei.docs.pmnd.rs/) · [Zustand](https://zustand.docs.pmnd.rs/) · [Recharts](https://recharts.github.io/) · [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) · [Tailwind CSS](https://tailwindcss.com/) · [Motion](https://motion.dev/)

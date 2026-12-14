@@ -1,0 +1,170 @@
+{
+  "runs_per_corridor": 25,
+  "weather_modes": [
+    "day",
+    "rain",
+    "night"
+  ],
+  "plan": [
+    {
+      "id": "markings",
+      "name": "Improved road markings",
+      "cost": 48000,
+      "maintenance": 5800,
+      "speed_effect": 0.07,
+      "uncertainty": 0.04,
+      "clearance_gain": 0.65,
+      "condition": "narrow road or weak delineation",
+      "constraint": "Adequate marked width and pavement",
+      "disadvantage": "Wear and recurring maintenance",
+      "category": "delineation",
+      "affected_parameters": [
+        "lateral_excursion (-36% curve encroachment)",
+        "clearance_gain (+0.65 m)",
+        "target_speed (-7% +/-4%)"
+      ],
+      "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
+      "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
+      "at": 322.20910756311866
+    },
+    {
+      "id": "visibility",
+      "name": "Visibility improvements",
+      "cost": 115000,
+      "maintenance": 10000,
+      "speed_effect": 0.06,
+      "uncertainty": 0.04,
+      "clearance_gain": 2.2,
+      "condition": "occluded approaches",
+      "constraint": "Landowner and environmental review",
+      "disadvantage": "Clearing is constrained by topography and ecology",
+      "category": "visibility",
+      "affected_parameters": [
+        "clearance_gain (+2.2 m sightline)",
+        "occluder_radius (-28% sight obstruction)",
+        "target_speed (-6% +/-4%)"
+      ],
+      "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
+      "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
+      "at": 322.20910756311866
+    }
+  ],
+  "corridors": [
+    {
+      "road_id": "valparai",
+      "road_name": "Valparai Ghat \u00b7 Hairpin 07",
+      "region": "Western Ghats, Tamil Nadu",
+      "source": "Synthetic demonstration geometry",
+      "runs": 25,
+      "baseline_contacts": 2.4,
+      "plan_contacts": 1.04,
+      "contact_delta": -1.36,
+      "contact_ci": [
+        -1.673,
+        -1.047
+      ],
+      "baseline_conflicts": 1.24,
+      "plan_conflicts": 2.04,
+      "conflict_delta": 0.8,
+      "dangerous_encounters_delta": -0.56,
+      "baseline_loss": 95.21,
+      "plan_loss": 56.28,
+      "transitions": {
+        "contacts_avoided_to_safe": 1,
+        "contacts_shifted_to_conflict": 34,
+        "newly_induced_conflicts": 0,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 25,
+        "persistent_conflicts": 17,
+        "conflicts_resolved_to_safe": 13
+      }
+    },
+    {
+      "road_id": "ooty",
+      "road_name": "Ooty Ridge \u00b7 S-bend",
+      "region": "Nilgiri Hills, Tamil Nadu",
+      "source": "Synthetic demonstration geometry",
+      "runs": 25,
+      "baseline_contacts": 1.96,
+      "plan_contacts": 0.64,
+      "contact_delta": -1.32,
+      "contact_ci": [
+        -1.605,
+        -1.035
+      ],
+      "baseline_conflicts": 1.16,
+      "plan_conflicts": 2.32,
+      "conflict_delta": 1.16,
+      "dangerous_encounters_delta": -0.16,
+      "baseline_loss": 83.76,
+      "plan_loss": 48.37,
+      "transitions": {
+        "contacts_avoided_to_safe": 2,
+        "contacts_shifted_to_conflict": 31,
+        "newly_induced_conflicts": 0,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 16,
+        "persistent_conflicts": 27,
+        "conflicts_resolved_to_safe": 2
+      }
+    },
+    {
+      "road_id": "village",
+      "road_name": "Tamil Nadu \u00b7 Village Crossing",
+      "region": "Rural Tamil Nadu",
+      "source": "Synthetic demonstration geometry",
+      "runs": 25,
+      "baseline_contacts": 1.04,
+      "plan_contacts": 1.0,
+      "contact_delta": -0.04,
+      "contact_ci": [
+        -0.319,
+        0.239
+      ],
+      "baseline_conflicts": 0,
+      "plan_conflicts": 0,
+      "conflict_delta": 0,
+      "dangerous_encounters_delta": -0.04,
+      "baseline_loss": 35.43,
+      "plan_loss": 34.28,
+      "transitions": {
+        "contacts_avoided_to_safe": 7,
+        "contacts_shifted_to_conflict": 0,
+        "newly_induced_conflicts": 0,
+        "newly_induced_contacts": 6,
+        "persistent_contacts": 19,
+        "persistent_conflicts": 0,
+        "conflicts_resolved_to_safe": 0
+      }
+    },
+    {
+      "road_id": "rural",
+      "road_name": "Tamil Nadu \u00b7 Rural Link",
+      "region": "Rural Tamil Nadu",
+      "source": "Synthetic demonstration geometry",
+      "runs": 25,
+      "baseline_contacts": 2.16,
+      "plan_contacts": 1.04,
+      "contact_delta": -1.12,
+      "contact_ci": [
+        -1.395,
+        -0.845
+      ],
+      "baseline_conflicts": 1.32,
+      "plan_conflicts": 2.08,
+      "conflict_delta": 0.76,
+      "dangerous_encounters_delta": -0.36,
+      "baseline_loss": 86.57,
+      "plan_loss": 53.39,
+      "transitions": {
+        "contacts_avoided_to_safe": 4,
+        "contacts_shifted_to_conflict": 26,
+        "newly_induced_conflicts": 1,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 24,
+        "persistent_conflicts": 25,
+        "conflicts_resolved_to_safe": 6
+      }
+    }
+  ]
+}

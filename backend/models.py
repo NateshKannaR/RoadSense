@@ -8,6 +8,9 @@ Weather = Literal["day", "night", "rain", "fog", "slippery"]
 VehicleClass = Literal[
     "motorcycle", "scooter", "car", "bus", "truck", "auto-rickshaw", "bicycle"
 ]
+TreatmentCategory = Literal[
+    "signage", "delineation", "traffic_calming", "visibility", "cooperative_sensing"
+]
 
 
 class VehicleDynamics(BaseModel):
@@ -72,8 +75,38 @@ class Optimise(Plan):
     use_library_defaults: bool = True
 
 
+class RoadConstraint(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    exclude: bool = False
+    must_include: list[str] = Field(default_factory=list, max_length=6)
+    max_treatments: int = Field(default=3, ge=0, le=6)
+    priority_weight: float = Field(default=1.0, gt=0, le=10.0)
+
+
+class DistrictOptimise(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    scenario: Scenario = Field(default_factory=Scenario)
+    road_ids: list[str] = Field(default_factory=list, max_length=25)
+    budget: int = Field(default=420000, ge=0, le=50000000)
+    maintenance: int = Field(default=65000, ge=0, le=10000000)
+    robustness: float = Field(default=0.4, ge=0, le=1)
+    min_corridors_covered: int = Field(default=2, ge=0, le=25)
+    preferred_categories: list[TreatmentCategory] = Field(default_factory=list, max_length=5)
+    road_constraints: dict[str, RoadConstraint] = Field(default_factory=dict)
+
+
 class Experiment(Plan):
     runs: Literal[10, 25, 100, 500, 1000] = 100
+    weather_modes: list[Weather] = Field(
+        default_factory=lambda: ["day", "rain", "night"], min_length=1, max_length=5
+    )
+
+
+class BenchmarkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    scenario: Scenario = Field(default_factory=Scenario)
+    plan: list[Intervention] = Field(default_factory=list, max_length=10)
+    runs: Literal[10, 25, 50] = 25
     weather_modes: list[Weather] = Field(
         default_factory=lambda: ["day", "rain", "night"], min_length=1, max_length=5
     )
@@ -124,3 +157,38 @@ class ReportEvaluation(BaseModel):
 class SessionReport(Plan):
     loss: ReportLoss | None = None
     evaluation: ReportEvaluation | None = None
+
+
+class ValidationPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    road_id: str = Field(default="valparai", max_length=80)
+    weather: Weather = "day"
+    source_name: str = Field(default="Field survey sample", max_length=160)
+    collection_date: str = Field(default="", max_length=40)
+    license: str = Field(default="Operator internal / research use", max_length=120)
+    notes: str = Field(default="", max_length=1000)
+    observed_speeds_kmh: list[float] = Field(default_factory=list, max_length=5000)
+    measured_sight_m: float | None = Field(default=None, gt=0, le=1000)
+    surveyed_width_m: float | None = Field(default=None, gt=1, le=35)
+    observed_heavy_share_pct: float | None = Field(default=None, ge=0, le=100)
+    observed_two_wheeler_share_pct: float | None = Field(default=None, ge=0, le=100)
+    published_annual_crashes: float | None = Field(default=None, ge=0, le=10000)
+    observation_years: float | None = Field(default=None, gt=0, le=50)
+
+    @field_validator("observed_speeds_kmh")
+    @classmethod
+    def valid_speeds(cls, value):
+        if any(not (1 <= s <= 180) for s in value):
+            raise ValueError("Observed speeds must lie within 1–180 km/h.")
+        return value
+
+
+class CopilotQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    question: str = Field(min_length=2, max_length=500)
+    scenario: Scenario = Field(default_factory=Scenario)
+    optimisation_id: str | None = Field(default=None, max_length=80)
+    experiment_id: str | None = Field(default=None, max_length=80)
+    optimisation_summary: dict | None = None
+    experiment_summary: dict | None = None
+    validation_summary: dict | None = None

@@ -43,6 +43,8 @@ import {
 export const cameraModes: CameraMode[] = [
   "Cinematic",
   "Survey flyover",
+  "Drone",
+  "Satellite overhead",
   "Bird’s-eye",
   "Driver",
   "Motorcycle",
@@ -268,7 +270,7 @@ export function TimeControls({
         value={speed}
         onChange={(e) => setSpeed(Number(e.currentTarget.value))}
       >
-        {[0.25, 0.5, 1, 2, 4].map((n) => (
+        {[0.1, 0.25, 0.5, 1, 2, 4].map((n) => (
           <option key={n} value={n}>
             {n}×
           </option>
@@ -281,17 +283,27 @@ export function TimeControls({
 export function Stage({
   road,
   simulation,
+  analysis,
   scenario,
   variant = "baseline",
   compact = false,
   title = "Digital Twin",
+  focusChainage,
+  onClearFocus,
+  inspectedVehicle: controlledInspect,
+  onInspectVehicle,
 }: {
   road: Road;
   simulation?: Simulation;
+  analysis?: Analysis;
   scenario: Scenario;
   variant?: string;
   compact?: boolean;
   title?: string;
+  focusChainage?: number | null;
+  onClearFocus?: () => void;
+  inspectedVehicle?: string;
+  onInspectVehicle?: (id: string) => void;
 }) {
   const [mode, setMode] = useState<CameraMode>("Cinematic");
   const [layers, setLayers] = useState<Layers>(() =>
@@ -305,12 +317,24 @@ export function Stage({
       : defaultLayers,
   );
   const [flat, setFlat] = useState(false);
-  const [quality, setQuality] = useState<"low" | "high">(
+  const [quality, setQuality] = useState<"low" | "medium" | "high" | "auto">(
     compact ? "low" : "high",
   );
   const [menu, setMenu] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState("");
+  const [localInspect, setLocalInspect] = useState("");
+  const inspected = controlledInspect ?? localInspect;
+  const setInspected = (id: string) => {
+    const next = inspected === id ? "" : id;
+    setLocalInspect(next);
+    onInspectVehicle?.(next);
+  };
+  const time = usePlayback((state) => state.time);
+  const frame = frameAt(simulation, time);
+  const inspectedMeta = simulation?.vehicles.find((v) => v.id === inspected);
+  const inspectedState = frame?.vehicles.find((v) => v.id === inspected);
+
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
@@ -330,6 +354,15 @@ export function Stage({
     playback.setTime(0);
     playback.setPlaying(true);
   };
+  const cycleQuality = () => {
+    const order: ("high" | "medium" | "low" | "auto")[] = [
+      "high",
+      "medium",
+      "low",
+      "auto",
+    ];
+    setQuality(order[(order.indexOf(quality) + 1) % order.length]);
+  };
   return (
     <section
       ref={section}
@@ -341,7 +374,9 @@ export function Stage({
           <h2>{title}</h2>
           {!compact && <span className="head-separator" />}
           {!compact && (
-            <span className="stage-caption">Corridor simulation</span>
+            <span className="stage-caption">
+              Corridor simulation · click any vehicle to inspect
+            </span>
           )}
         </div>
         <div className="stage-actions">
@@ -379,11 +414,15 @@ export function Stage({
         <Twin
           road={road}
           simulation={simulation}
+          analysis={analysis}
           mode={mode}
           layers={layers}
           is2D={flat}
           quality={quality}
           selected={selected}
+          inspectedVehicle={inspected}
+          onInspectVehicle={setInspected}
+          focusChainage={focusChainage}
           obstacle={scenario.obstacle}
           sensorRange={scenario.sensor_range}
         />
@@ -396,7 +435,52 @@ export function Stage({
             <CloudSun size={13} />
             {weatherNames[simulation?.weather || scenario.weather]}
           </div>
+          {focusChainage != null && (
+            <button
+              type="button"
+              className="scene-tag focus-tag"
+              onClick={onClearFocus}
+              title="Reset camera focus to road focal point"
+            >
+              Focus {Math.round(focusChainage)} m ×
+            </button>
+          )}
         </div>
+        {inspectedMeta && inspectedState && !compact && (
+          <div className="vehicle-hud" role="status">
+            <div className="vehicle-hud-head">
+              <strong>
+                {inspectedMeta.id} · {inspectedMeta.kind}
+              </strong>
+              <button
+                type="button"
+                className="icon bare"
+                aria-label="Close vehicle inspector"
+                onClick={() => setInspected("")}
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="vehicle-hud-grid">
+              <span>
+                Speed<b>{decimal(inspectedState.v * 3.6, 1)} km/h</b>
+              </span>
+              <span>
+                Chainage<b>{decimal(inspectedState.s, 1)} m</b>
+              </span>
+              <span>
+                Reaction<b>{decimal(inspectedState.react ?? 0, 1)} m</b>
+              </span>
+              <span>
+                Stopping<b>{decimal(inspectedState.stop, 1)} m</b>
+              </span>
+            </div>
+            <small>
+              {inspectedState.brake ? "Braking active" : "Cruising / free-flow"} ·
+              Reaction zone (amber) + Stopping zone (cyan)
+            </small>
+          </div>
+        )}
         {!compact && !flat && (
           <>
             <button
@@ -435,11 +519,8 @@ export function Stage({
                 <Map size={14} />
                 {flat ? "3D view" : "2D view"}
               </button>
-              <button
-                className="button small"
-                onClick={() => setQuality(quality === "high" ? "low" : "high")}
-              >
-                {quality === "high" ? "High" : "Low"} quality
+              <button className="button small" onClick={cycleQuality}>
+                {quality[0].toUpperCase() + quality.slice(1)} quality
               </button>
             </div>
           </div>
@@ -471,7 +552,7 @@ export function Stage({
             {layers.risk && (
               <span>
                 <i className="amber-dot" />
-                Risk segment
+                Risk heatmap
               </span>
             )}
             {layers.interventions && !!simulation?.interventions.length && (
@@ -491,9 +572,13 @@ export function Stage({
 export function Telemetry({
   simulation,
   scenario,
+  inspectedVehicle,
+  onInspectVehicle,
 }: {
   simulation?: Simulation;
   scenario: Scenario;
+  inspectedVehicle?: string;
+  onInspectVehicle?: (id: string) => void;
 }) {
   const time = usePlayback((state) => state.time);
   const frame = frameAt(simulation, time);
@@ -522,8 +607,14 @@ export function Telemetry({
       <div className="vehicle-table">
         {simulation?.vehicles.map((v, i) => {
           const state = frame?.vehicles.find((item) => item.id === v.id);
+          const isSel = inspectedVehicle === v.id;
           return (
-            <div className="vehicle-row" key={v.id}>
+            <button
+              type="button"
+              className={"vehicle-row" + (isSel ? " inspected" : "")}
+              key={v.id}
+              onClick={() => onInspectVehicle?.(v.id)}
+            >
               <i style={{ background: v.color }} />
               <span>
                 <strong>{v.kind}</strong>
@@ -541,7 +632,7 @@ export function Telemetry({
                 className={"tiny-line line-" + (i % 4)}
                 style={{ color: v.color }}
               />
-            </div>
+            </button>
           );
         }) || <Empty>Loading vehicle telemetry…</Empty>}
       </div>
@@ -598,7 +689,7 @@ export function Hazards({
         )}
       </div>
       <button className="panel-link" onClick={() => onOpen()}>
-        Open Road Compiler <ChevronDown size={13} className="link-arrow" />
+        Open Road DNA & Compiler <ChevronDown size={13} className="link-arrow" />
       </button>
     </Panel>
   );
@@ -857,6 +948,7 @@ export function MissionMetrics({
   analysis?: Analysis;
   road?: Road;
 }) {
+  const dna = analysis?.road_dna;
   const critical = analysis?.diagnostics.filter(
     (d) => d.severity === "critical",
   ).length;
@@ -864,13 +956,14 @@ export function MissionMetrics({
     <div className="metrics-grid">
       <Metric
         icon={<AlertTriangle size={17} />}
-        tone="amber"
-        label="Safety diagnostics"
-        value={analysis?.diagnostics.length ?? "—"}
+        tone={dna && dna.overall_risk_index >= 55 ? "red" : "amber"}
+        label="Road DNA Risk"
+        value={dna ? decimal(dna.overall_risk_index, 0) : "—"}
+        unit="/ 100"
         detail={
           critical == null
-            ? "RoadCompiler screening"
-            : critical + " critical findings"
+            ? "Structural screening"
+            : `${analysis?.diagnostics.length ?? 0} defects (${critical} critical)`
         }
       />
       <Metric
@@ -878,25 +971,29 @@ export function MissionMetrics({
         label="Curve guidance"
         value={decimal(analysis?.guidance_kmh, 0)}
         unit="km/h"
-        detail="Experimental approach speed"
+        detail={`vs ${decimal(analysis?.approach_kmh, 0)} km/h approach`}
       />
       <Metric
         icon={<Focus size={17} />}
         tone="blue"
-        label="Sight distance"
-        value={decimal(analysis?.sight_m, 0)}
+        label="Sight vs Stopping"
+        value={
+          analysis
+            ? `${decimal(analysis.sight_m, 0)} / ${decimal(analysis.stopping_m, 0)}`
+            : "—"
+        }
         unit="m"
-        detail="Estimated at the focus segment"
+        detail="Focus preview vs braking distance"
       />
       <Metric
         icon={<Radio size={17} />}
         tone="slate"
-        label="Road data"
+        label="Data completeness"
         value={road ? Math.round(road.quality.completeness * 100) + "%" : "—"}
         detail={
           road?.quality.missing.length
             ? road.quality.missing.join(", ") + " missing"
-            : "Road attribute completeness"
+            : "All core fields present"
         }
       />
     </div>

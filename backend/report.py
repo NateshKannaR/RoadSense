@@ -1,7 +1,8 @@
 def report(road, analysis, scenario, result=None, evaluation=None):
+    dna = analysis.get("road_dna", {})
     diagnostics = (
         "\n".join(
-            f"- **{d['code']} {d['title']}** · {d['severity']}, chainage {d['segment']} m. {d['methodology']} {d['limitations']}"
+            f"- **{d['code']} {d['title']}** · {d['severity']}, chainage {d['segment']} m. {d['methodology']} Investigation: {d.get('recommended_investigation', d['limitations'])}"
             for d in analysis["diagnostics"]
         )
         or "- No screening thresholds triggered in this configuration."
@@ -29,6 +30,12 @@ def report(road, analysis, scenario, result=None, evaluation=None):
         findings.append(
             f"- In {evaluation['runs']} paired seeds, the plan averaged {mean['mean']:.3f} simulated contacts per run (95% interval {span})."
         )
+        transitions = evaluation.get("encounter_transitions", {}).get("RoadPatch plan")
+        if transitions:
+            findings.append(
+                f"- Encounter transitions vs baseline: {transitions.get('contacts_avoided_to_safe', 0)} cleared to safe, "
+                f"{transitions.get('contacts_shifted_to_conflict', 0)} shifted from contact to serious proximity conflict."
+            )
     if not findings:
         findings.append("- No experiment attached.")
     return f"""# BenX RoadPatch engineering report
@@ -36,8 +43,9 @@ def report(road, analysis, scenario, result=None, evaluation=None):
 ## Problem definition
 Screen speed-related hazards and compare low-cost treatments for **{road["name"]}**.
 
-## Road data and assumptions
+## Road data, Road DNA and assumptions
 - Source: {road["source"]}. Metric centreline length: {road["length"]:.1f} m.
+- Road DNA structural risk index: {dna.get("overall_risk_index", "N/A")}/100 ({dna.get("risk_tier", "modelled")}).
 - Attribute completeness: {road["quality"]["completeness"]:.0%}. Missing: {", ".join(road["quality"]["missing"]) or "none of width, speed and elevation"}.
 - Configuration: {scenario["weather"]} weather, {scenario["traffic"]} traffic, seed {scenario["seed"]}.
 - Installation and annual upkeep are illustrative Indian rupee estimates.

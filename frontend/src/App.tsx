@@ -2,29 +2,39 @@ import {
   Activity,
   ArrowRight,
   BookOpen,
+  Bot,
   Box,
   ChartNoAxesCombined,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   CloudSun,
+  Command,
   FileText,
   FlaskConical,
   GitCompareArrows,
+  Globe2,
   Layers3,
   MapPin,
   Menu,
+  Moon,
+  Presentation,
   Radio,
   RotateCcw,
+  Search,
   Settings2,
   Shield,
+  Sparkles,
+  Sun,
   Target,
   Waypoints,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import Compiler from "./Compiler";
 import {
@@ -39,6 +49,12 @@ import {
   Stage,
   Telemetry,
 } from "./components";
+import {
+  CopilotPanel,
+  DistrictIntelligence,
+  JudgeMode,
+  ValidationWorkbench,
+} from "./DistrictIntel";
 import {
   Arena,
   Budget,
@@ -61,6 +77,7 @@ import {
   type Scenario,
   type Simulation,
   type Treatment,
+  type ValidationResult,
 } from "./types";
 
 const pages = [
@@ -70,19 +87,27 @@ const pages = [
     icon: Target,
     group: "OPERATIONS",
     description:
-      "Monitor corridor risk and run reproducible road safety simulations.",
+      "Fix the road before it costs a life. Monitor corridor risk and run reproducible safety simulations.",
+  },
+  {
+    id: "district-intelligence",
+    label: "District Intelligence",
+    icon: Globe2,
+    group: "OPERATIONS",
+    description:
+      "Compare regional corridors, inspect data provenance, and launch corridor simulations.",
   },
   {
     id: "road-compiler",
-    label: "Road Compiler",
+    label: "Road DNA · Compiler",
     icon: Waypoints,
     group: "OPERATIONS",
     description:
-      "Inspect road geometry, estimated sight distance and segment-level safety defects.",
+      "Inspect structural Road DNA fingerprints, sight distance, and segment-level safety defects.",
   },
   {
     id: "ghostroad-lab",
-    label: "GhostRoad Lab",
+    label: "GhostRoad 2.0 Lab",
     icon: Radio,
     group: "OPERATIONS",
     description:
@@ -90,11 +115,11 @@ const pages = [
   },
   {
     id: "intervention-studio",
-    label: "Intervention Studio",
+    label: "AutoDesign Studio",
     icon: Layers3,
     group: "PLANNING",
     description:
-      "Place treatments on the corridor and configure their assumed costs and effects.",
+      "Place treatments on the corridor with undo/redo, saved designs, and assumed cost-effect comparison.",
   },
   {
     id: "budget-optimiser",
@@ -102,7 +127,7 @@ const pages = [
     icon: ChartNoAxesCombined,
     group: "PLANNING",
     description:
-      "Compare feasible treatment packages under installation and maintenance caps.",
+      "Optimise corridor and multi-corridor packages under installation and annual maintenance caps.",
   },
   {
     id: "counterfactual-arena",
@@ -110,7 +135,7 @@ const pages = [
     icon: GitCompareArrows,
     group: "PLANNING",
     description:
-      "Replay matched traffic conditions and inspect the moments that change across treatments.",
+      "Accident Time Machine: replay matched initial seeds side by side and inspect trace deltas.",
   },
   {
     id: "research-lab",
@@ -118,7 +143,23 @@ const pages = [
     icon: FlaskConical,
     group: "EVALUATION",
     description:
-      "Run seeded experiments, inspect uncertainty and export reproducible samples.",
+      "Run seeded experiments, inspect contact-conflict shifts, and export reproducible samples.",
+  },
+  {
+    id: "validation-workbench",
+    label: "Validation Workbench",
+    icon: ClipboardCheck,
+    group: "EVALUATION",
+    description:
+      "Compare model outputs against surveyed speeds, visibility, and aggregate collision records.",
+  },
+  {
+    id: "safety-copilot",
+    label: "Road Safety Copilot",
+    icon: Bot,
+    group: "EVALUATION",
+    description:
+      "Ask deterministic, evidence-grounded engineering questions about risks, budgets, and conflicts.",
   },
   {
     id: "engineering-reports",
@@ -126,7 +167,7 @@ const pages = [
     icon: FileText,
     group: "EVALUATION",
     description:
-      "Generate a corridor report from the selected scenario and completed results.",
+      "Export downloadable PDF, Markdown, JSON, and CSV engineering dossiers.",
   },
 ] satisfies {
   id: string;
@@ -142,19 +183,21 @@ function route() {
   return pages.some((p) => p.id === hash) ? hash : pages[0].id;
 }
 
-function Logo() {
+function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand">
       <span className="brand-symbol">
         <Shield size={25} strokeWidth={1.65} />
         <Activity size={15} strokeWidth={2.3} />
       </span>
-      <div>
-        <strong>
-          BenX <span>RoadPatch</span>
-        </strong>
-        <small>ROAD SAFETY LAB</small>
-      </div>
+      {!compact && (
+        <div>
+          <strong>
+            BenX <span>RoadPatch</span>
+          </strong>
+          <small>IITM ROAD SAFETY 2027</small>
+        </div>
+      )}
     </div>
   );
 }
@@ -165,7 +208,19 @@ const defaultCandidate: Intervention[] = [
 ];
 
 export default function App() {
-  const reduceMotion = useReducedMotion();
+  const osReduceMotion = useReducedMotion();
+  const [reducedMotionPref, setReducedMotionPref] = useState(
+    () => localStorage.getItem("roadpatch_reduced_motion") === "1",
+  );
+  const reduceMotion = Boolean(osReduceMotion || reducedMotionPref);
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    localStorage.getItem("roadpatch_theme") === "light" ? "light" : "dark",
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [judgeMode, setJudgeMode] = useState(false);
+
   const [page, setPage] = useState(route),
     [drawer, setDrawer] = useState(false),
     [settings, setSettings] = useState(false);
@@ -185,12 +240,15 @@ export default function App() {
     [evaluation, setEvaluation] = useState<{
       result: Evaluation;
       id: string;
-    }>();
+    }>(),
+    [validation, setValidation] = useState<ValidationResult>();
   const [budget, setBudget] = useState(175000),
     [maintenance, setMaintenance] = useState(28000),
     [robustness, setRobustness] = useState(0.4);
   const [variant, setVariant] = useState("delineation"),
     [selectedCode, setSelectedCode] = useState("");
+  const [focusChainage, setFocusChainage] = useState<number | null>(null);
+  const [inspectedVehicle, setInspectedVehicle] = useState("");
   const [status, setStatus] = useState<"connecting" | "connected" | "offline">(
       "connecting",
     ),
@@ -201,6 +259,20 @@ export default function App() {
     max_experiment_runs: 1000,
   });
   const current = pages.find((p) => p.id === page) ?? pages[0];
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("roadpatch_theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.motion = reduceMotion ? "reduced" : "full";
+    localStorage.setItem(
+      "roadpatch_reduced_motion",
+      reducedMotionPref ? "1" : "0",
+    );
+  }, [reduceMotion, reducedMotionPref]);
+
   const resetPlayback = () => {
     const state = usePlayback.getState();
     state.setPlaying(false);
@@ -215,6 +287,7 @@ export default function App() {
   }, []);
   const navigate = useCallback((id: string) => {
     setDrawer(false);
+    setPaletteOpen(false);
     if (id === route()) return;
     window.location.hash = id;
   }, []);
@@ -228,11 +301,20 @@ export default function App() {
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSettings(false);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((v) => !v);
+        setPaletteQuery("");
+      }
+      if (event.key === "Escape") {
+        setSettings(false);
+        setPaletteOpen(false);
+        setJudgeMode(false);
+      }
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
     const abort = new AbortController();
@@ -241,8 +323,8 @@ export default function App() {
       api<Treatment[]>("/interventions", undefined, abort.signal),
       api<Capabilities>("/capabilities", undefined, abort.signal),
     ])
-      .then(([list, items, settings]) => {
-        setCapabilities(settings);
+      .then(([list, items, caps]) => {
+        setCapabilities(caps);
         setRoads(list);
         setLibrary(items);
         setStatus("connected");
@@ -259,6 +341,8 @@ export default function App() {
     const abort = new AbortController();
     setRoad(undefined);
     setSelectedCode("");
+    setFocusChainage(null);
+    setInspectedVehicle("");
     api<Road>("/roads/" + scenario.road_id, undefined, abort.signal)
       .then(setRoad)
       .catch((e) => {
@@ -292,13 +376,14 @@ export default function App() {
       });
     return () => abort.abort();
   }, [scenario, refetch]);
+
   function selectRoad(id: string) {
     setCandidate(candidate.map(({ at, ...item }) => item));
     setVariant("delineation");
     setChanges({ road_id: id, speed: null });
   }
   function importRoad(imported: Road) {
-    setRoads([...roads, imported]);
+    setRoads((prev) => [...prev, imported]);
     selectRoad(imported.id);
   }
   function openReplay(value = "delineation") {
@@ -310,6 +395,78 @@ export default function App() {
     if (diagnostic) setSelectedCode(diagnostic.code);
     navigate("road-compiler");
   }
+  function focusTwinAt(chainage: number) {
+    setFocusChainage(chainage);
+    navigate("mission-control");
+  }
+
+  const commandActions = useMemo(() => {
+    const navItems = pages.map((p) => ({
+      id: "nav-" + p.id,
+      title: `Go to ${p.label}`,
+      subtitle: p.description,
+      group: p.group,
+      run: () => navigate(p.id),
+    }));
+    const roadItems = roads.map((r) => ({
+      id: "road-" + r.id,
+      title: `Switch corridor: ${r.name}`,
+      subtitle: `${r.region} · ${(r.length / 1000).toFixed(2)} km`,
+      group: "CORRIDORS",
+      run: () => {
+        selectRoad(r.id);
+        setPaletteOpen(false);
+      },
+    }));
+    const utilItems = [
+      {
+        id: "act-judge",
+        title: "Launch Judge Mode (2-Minute Demo)",
+        subtitle: "Guided 6-step hackathon presentation sequence",
+        group: "ACTIONS",
+        run: () => {
+          setPaletteOpen(false);
+          setJudgeMode(true);
+        },
+      },
+      {
+        id: "act-theme",
+        title: `Switch to ${theme === "dark" ? "Light" : "Dark"} Theme`,
+        subtitle: "Toggle high-contrast light or dark engineering surface",
+        group: "ACTIONS",
+        run: () => {
+          setTheme((t) => (t === "dark" ? "light" : "dark"));
+          setPaletteOpen(false);
+        },
+      },
+      {
+        id: "act-motion",
+        title: `${reducedMotionPref ? "Disable" : "Enable"} Reduced Motion`,
+        subtitle: "Toggle UI transition animations",
+        group: "ACTIONS",
+        run: () => {
+          setReducedMotionPref((v) => !v);
+          setPaletteOpen(false);
+        },
+      },
+      {
+        id: "act-scenario",
+        title: "Open Scenario Configuration",
+        subtitle: "Adjust weather, traffic composition, seed, and vehicle dynamics",
+        group: "ACTIONS",
+        run: () => {
+          setDraft(scenario);
+          setPaletteOpen(false);
+          setSettings(true);
+        },
+      },
+    ];
+    return [...utilItems, ...navItems, ...roadItems].filter((item) =>
+      `${item.title} ${item.subtitle} ${item.group}`
+        .toLowerCase()
+        .includes(paletteQuery.toLowerCase()),
+    );
+  }, [roads, theme, reducedMotionPref, scenario, paletteQuery, navigate]);
 
   return (
     <>
@@ -332,6 +489,45 @@ export default function App() {
           <strong>{current.label}</strong>
         </div>
         <div className="top-actions">
+          <button
+            type="button"
+            className="button small cmd-trigger"
+            onClick={() => {
+              setPaletteQuery("");
+              setPaletteOpen(true);
+            }}
+            aria-label="Open command palette"
+          >
+            <Search size={14} />
+            <span>Search</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+          <button
+            type="button"
+            className="button small primary"
+            onClick={() => setJudgeMode(true)}
+          >
+            <Presentation size={14} />
+            <span>Judge Mode</span>
+          </button>
+          <button
+            type="button"
+            className="icon"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button
+            type="button"
+            className={"icon " + (reducedMotionPref ? "active" : "")}
+            aria-label="Toggle reduced motion"
+            title="Toggle reduced motion"
+            onClick={() => setReducedMotionPref(!reducedMotionPref)}
+          >
+            <Sparkles size={15} />
+          </button>
           <a className="top-link" href="/docs" target="_blank" rel="noreferrer">
             <BookOpen size={15} /> <span>API Docs</span>
           </a>
@@ -345,18 +541,41 @@ export default function App() {
           </span>
         </div>
       </header>
-      <div className="shell">
-        <aside className={"sidebar " + (drawer ? "show" : "")}>
+      <div className={"shell" + (sidebarCollapsed ? " collapsed" : "")}>
+        <aside
+          className={
+            "sidebar " +
+            (drawer ? "show " : "") +
+            (sidebarCollapsed ? "is-collapsed" : "")
+          }
+        >
+          <div className="sidebar-collapse-row">
+            <button
+              type="button"
+              className="icon collapse-btn"
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={15} />
+              ) : (
+                <ChevronLeft size={15} />
+              )}
+            </button>
+          </div>
           <nav aria-label="Workspace navigation">
             {groups.map((group) => (
               <div className="nav-group" key={group}>
-                <div className="nav-label">{group}</div>
+                {!sidebarCollapsed && <div className="nav-label">{group}</div>}
                 {pages
                   .filter((p) => p.group === group)
                   .map((item) => (
                     <a
                       href={"#" + item.id}
                       key={item.id}
+                      title={item.label}
                       className={
                         "nav-item " + (page === item.id ? "active" : "")
                       }
@@ -364,8 +583,8 @@ export default function App() {
                       onClick={() => setDrawer(false)}
                     >
                       <item.icon size={17} />
-                      <span>{item.label}</span>
-                      {page === item.id && (
+                      {!sidebarCollapsed && <span>{item.label}</span>}
+                      {!sidebarCollapsed && page === item.id && (
                         <ChevronRight size={14} className="nav-arrow" />
                       )}
                     </a>
@@ -373,20 +592,22 @@ export default function App() {
               </div>
             ))}
           </nav>
-          <div className="sidebar-bottom">
-            <div className="sidebar-source">
-              <span>
-                <Shield size={15} />
-              </span>
-              <div>
-                <strong>Research prototype</strong>
-                <small>Simulated safety outcomes</small>
+          {!sidebarCollapsed && (
+            <div className="sidebar-bottom">
+              <div className="sidebar-source">
+                <span>
+                  <Shield size={15} />
+                </span>
+                <div>
+                  <strong>Research prototype</strong>
+                  <small>Simulated safety outcomes</small>
+                </div>
               </div>
+              <small className="side-version">
+                BENX ROADPATCH <span>V2.0</span>
+              </small>
             </div>
-            <small className="side-version">
-              BENX ROADPATCH <span>V0.1</span>
-            </small>
-          </div>
+          )}
         </aside>
         {drawer && (
           <button
@@ -461,6 +682,13 @@ export default function App() {
                       road={road}
                       scenario={scenario}
                       simulation={baseline}
+                      analysis={analysis}
+                      focusChainage={focusChainage}
+                      onClearFocus={() => setFocusChainage(null)}
+                      inspectedVehicle={inspectedVehicle}
+                      onInspectVehicle={(id) =>
+                        setInspectedVehicle((cur) => (cur === id ? "" : id))
+                      }
                     />
                   ) : (
                     <Panel title="Digital Twin" icon={<Box size={17} />}>
@@ -475,7 +703,14 @@ export default function App() {
                   />
                 </div>
                 <div className="stack">
-                  <Telemetry simulation={baseline} scenario={scenario} />
+                  <Telemetry
+                    simulation={baseline}
+                    scenario={scenario}
+                    inspectedVehicle={inspectedVehicle}
+                    onInspectVehicle={(id) =>
+                      setInspectedVehicle((cur) => (cur === id ? "" : id))
+                    }
+                  />
                   <Hazards analysis={analysis} onOpen={openCompiler} />
                   <Panel
                     title="Intervention Status"
@@ -485,7 +720,10 @@ export default function App() {
                       <span className="status-dot" />
                       <div>
                         <strong>Baseline active</strong>
-                        <p>Existing road conditions</p>
+                        <p>
+                          {candidate.length} studio items staged ·{" "}
+                          {optimised ? "MILP plan ready" : "No MILP run yet"}
+                        </p>
                       </div>
                       <button
                         className="icon bare"
@@ -500,6 +738,20 @@ export default function App() {
               </div>
             </div>
           )}
+          {page === "district-intelligence" && (
+            <DistrictIntelligence
+              weather={scenario.weather}
+              activeRoadId={scenario.road_id}
+              canSave={capabilities.saved_runs}
+              onLaunchRoad={(id) => {
+                selectRoad(id);
+                navigate("mission-control");
+              }}
+              onBatchImported={(imported) =>
+                setRoads((prev) => [...prev, ...imported])
+              }
+            />
+          )}
           {road && page === "road-compiler" && (
             <Compiler
               key={road.id}
@@ -508,6 +760,7 @@ export default function App() {
               selectedCode={selectedCode}
               onDiagnose={setSelectedCode}
               onImport={importRoad}
+              onFocusTwin={focusTwinAt}
               canSave={capabilities.saved_runs}
             />
           )}
@@ -532,6 +785,7 @@ export default function App() {
           {road && page === "budget-optimiser" && (
             <Budget
               scenario={scenario}
+              roads={roads}
               candidate={candidate}
               library={library}
               result={optimised?.result}
@@ -572,6 +826,21 @@ export default function App() {
               }}
             />
           )}
+          {road && page === "validation-workbench" && (
+            <ValidationWorkbench
+              road={road}
+              weather={scenario.weather}
+              onResult={setValidation}
+            />
+          )}
+          {road && page === "safety-copilot" && (
+            <CopilotPanel
+              scenario={scenario}
+              optimised={optimised}
+              evaluation={evaluation}
+              validation={validation}
+            />
+          )}
           {road && page === "engineering-reports" && (
             <Reports
               scenario={scenario}
@@ -581,11 +850,77 @@ export default function App() {
             />
           )}
           <footer className="content-footer">
-            <span>BenX RoadPatch</span>
+            <span>BenX RoadPatch · IIT Madras Road Safety Hackathon 2027</span>
             <span>Fix the road before it costs a life.</span>
           </footer>
         </main>
       </div>
+
+      {paletteOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPaletteOpen(false);
+          }}
+        >
+          <section
+            className="modal panel palette-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command palette"
+          >
+            <div className="palette-input-row">
+              <Command size={16} />
+              <input
+                autoFocus
+                value={paletteQuery}
+                onChange={(e) => setPaletteQuery(e.currentTarget.value)}
+                placeholder="Jump to workspace, road corridor, Judge Mode, or theme…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && commandActions[0]) {
+                    commandActions[0].run();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="icon bare"
+                aria-label="Close command palette"
+                onClick={() => setPaletteOpen(false)}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <div className="palette-list">
+              {commandActions.map((act) => (
+                <button
+                  type="button"
+                  key={act.id}
+                  className="palette-item"
+                  onClick={act.run}
+                >
+                  <div>
+                    <strong>{act.title}</strong>
+                    <small>{act.subtitle}</small>
+                  </div>
+                  <span className="provenance-chip">{act.group}</span>
+                </button>
+              ))}
+              {!commandActions.length && (
+                <Empty>No matching commands or corridors.</Empty>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {judgeMode && (
+        <JudgeMode
+          onNavigate={navigate}
+          onClose={() => setJudgeMode(false)}
+        />
+      )}
+
       {settings && (
         <div
           className="modal-overlay"

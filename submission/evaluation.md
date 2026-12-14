@@ -4,7 +4,7 @@
 
 Synthetic Valparai Ghat · Hairpin 07, mixed traffic, 40-second horizon, 0.2-second physics step. Installation cap ₹175,000 and annual maintenance cap ₹28,000. The optimiser used seeds [11, 27, 43, 71] and reserved [103, 117, 139, 163] for its independent weather-stratified check. The separate five-treatment batch used seeds 2027–2126, rotating day, heavy rain and night with matched traffic and weather within each seed. There are 100 runs per treatment and 500 scenario executions.
 
-## Observed simulation outcomes
+## Observed simulation outcomes (Valparai 100-seed batch)
 
 | Treatment | Contacts/run [95% CI] | Serious conflicts/run | Time to focus (s) | Minimum stopping margin (m) |
 | --- | ---: | ---: | ---: | ---: |
@@ -16,7 +16,23 @@ Synthetic Valparai Ghat · Hairpin 07, mixed traffic, 40-second horizon, 0.2-sec
 
 The optimiser selected **Improved road markings, Visibility improvements** for **₹163,000** installation plus **₹15,800/year** in illustrative upkeep. Its robust held-out objective was 96.54 for baseline and 55.80 for the plan. The objective combines contact count, serious conflicts, excess speed, stopping deficit and time to focus, with a 40% weight on the worst weather stratum. Lower is preferred.
 
-The separate batch found a paired mean difference of **-1.300 contacts/run** (95% t interval -1.445 to -1.155) and **+0.840 serious conflicts/run** (interval +0.684 to +0.996) for the RoadPatch plan versus baseline. Contact pairs are omitted from the serious-conflict count for that same run. A shift from contacts to serious conflicts can increase the latter count. Inspect both metrics, rather than treating the objective as a single crash forecast.
+## Contact–conflict shift investigation
+
+The separate batch found a paired mean difference of **-1.300 contacts/run** (95% t interval -1.445 to -1.155) and **+0.840 serious conflicts/run** (interval +0.684 to +0.996) for the RoadPatch plan versus baseline.
+
+Why did serious conflicts rise from 1.170 to 2.010 per run?
+- Within each run, colliding pairs are excluded from the serious-conflict bin.
+- Across the 100 paired runs for the RoadPatch plan: **2** baseline contact pairs cleared completely to safe, **130** baseline contact pairs shifted into serious proximity conflicts, and **1** newly shifted timing conflicts occurred.
+- Inspect both metrics alongside total dangerous encounters (`contacts + serious conflicts`), rather than treating the objective as a single crash forecast.
+
+## Multi-corridor benchmark (25 paired seeds per corridor)
+
+| Corridor (synthetic) | Contacts/run (Δ) | Serious conflicts/run (Δ) | Dangerous encounters Δ | Robust loss |
+| --- | ---: | ---: | ---: | ---: |
+| Valparai Ghat · Hairpin 07 | 2.400 -> 1.040 (-1.360) | 1.240 -> 2.040 (+0.800) | -0.560 | 95.2 -> 56.3 |
+| Ooty Ridge · S-bend | 1.960 -> 0.640 (-1.320) | 1.160 -> 2.320 (+1.160) | -0.160 | 83.8 -> 48.4 |
+| Tamil Nadu · Village Crossing | 1.040 -> 1.000 (-0.040) | 0.000 -> 0.000 (+0.000) | -0.040 | 35.4 -> 34.3 |
+| Tamil Nadu · Rural Link | 2.160 -> 1.040 (-1.120) | 1.320 -> 2.080 (+0.760) | -0.360 | 86.6 -> 53.4 |
 
 ## Curated replay
 
@@ -28,7 +44,7 @@ Daytime, seed 17, Valparai. Baseline 1 contact and 2 serious conflicts. Markings
 .venv/bin/python -m scripts.evaluate --runs 100
 ```
 
-Raw samples are in [experiments/valparai-samples.csv](../experiments/valparai-samples.csv). Structured metrics, effective sample counts, sensitivity, solver frontier and provenance are in [experiments/valparai-summary.json](../experiments/valparai-summary.json). Wall-clock processing latency varies by machine.
+Raw samples are in [experiments/valparai-samples.csv](../experiments/valparai-samples.csv). Structured metrics, transition tables, weight sensitivity, vehicle-class summaries, and solver frontier are in [experiments/valparai-summary.json](../experiments/valparai-summary.json) and [experiments/corridor-benchmarks.json](../experiments/corridor-benchmarks.json).
 
 ## Limits
 

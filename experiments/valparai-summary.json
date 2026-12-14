@@ -14,6 +14,12 @@
         "condition": "narrow road or weak delineation",
         "constraint": "Adequate marked width and pavement",
         "disadvantage": "Wear and recurring maintenance",
+        "category": "delineation",
+        "affected_parameters": [
+          "lateral_excursion (-36% curve encroachment)",
+          "clearance_gain (+0.65 m)",
+          "target_speed (-7% +/-4%)"
+        ],
         "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
         "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
         "at": 322.20910756311866
@@ -29,6 +35,12 @@
         "condition": "occluded approaches",
         "constraint": "Landowner and environmental review",
         "disadvantage": "Clearing is constrained by topography and ecology",
+        "category": "visibility",
+        "affected_parameters": [
+          "clearance_gain (+2.2 m sightline)",
+          "occluder_radius (-28% sight obstruction)",
+          "target_speed (-6% +/-4%)"
+        ],
         "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
         "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
         "at": 322.20910756311866
@@ -42,6 +54,7 @@
       "day": {
         "collisions": 0.75,
         "conflicts": 2.25,
+        "dangerous_encounters": 3.0,
         "min_ttc": 0.2188016534645113,
         "min_separation": 0.004989022334633941,
         "pet": 2.25,
@@ -52,12 +65,13 @@
         "speed_excess": 2.688414654075332,
         "stopping_margin": -8.013265383102633,
         "travel_time": 10.45,
-        "latency_ms": 10.128697749962612,
+        "latency_ms": 9.290847250099432,
         "loss": 47.35489271866124
       },
       "rain": {
         "collisions": 1.0,
         "conflicts": 2.75,
+        "dangerous_encounters": 3.75,
         "min_ttc": 0.03524850830358821,
         "min_separation": 0.0,
         "pet": 2.15,
@@ -68,12 +82,13 @@
         "speed_excess": 2.8220696996064443,
         "stopping_margin": -30.858288968397247,
         "travel_time": 10.3375,
-        "latency_ms": 12.231323249977777,
+        "latency_ms": 9.3498510000245,
         "loss": 61.39501408526196
       },
       "night": {
         "collisions": 0.75,
         "conflicts": 2.25,
+        "dangerous_encounters": 3.0,
         "min_ttc": 0.2722640614519524,
         "min_separation": 0.007499824071387606,
         "pet": 2.1999999999999997,
@@ -84,7 +99,7 @@
         "speed_excess": 2.716258464068866,
         "stopping_margin": -8.137967106901483,
         "travel_time": 10.4375,
-        "latency_ms": 13.78290874998811,
+        "latency_ms": 9.376595499929863,
         "loss": 47.45061519549079
       }
     },
@@ -92,6 +107,7 @@
       "day": {
         "collisions": 2.25,
         "conflicts": 1.5,
+        "dangerous_encounters": 3.75,
         "min_ttc": 0.07484776557096257,
         "min_separation": 0.0,
         "pet": 2.05,
@@ -102,12 +118,13 @@
         "speed_excess": 3.6515482747118635,
         "stopping_margin": -25.295154738310167,
         "travel_time": 9.525,
-        "latency_ms": 9.294070499947793,
+        "latency_ms": 7.841073749887073,
         "loss": 90.46459735551929
       },
       "rain": {
         "collisions": 2.5,
         "conflicts": 1.0,
+        "dangerous_encounters": 3.5,
         "min_ttc": 0.04564692203824931,
         "min_separation": 0.0,
         "pet": 2.3,
@@ -118,12 +135,13 @@
         "speed_excess": 3.6712338646190954,
         "stopping_margin": -60.19044342247159,
         "travel_time": 9.5375,
-        "latency_ms": 15.806427249970056,
+        "latency_ms": 7.710784000096282,
         "loss": 99.03685682831185
       },
       "night": {
         "collisions": 2.5,
         "conflicts": 1.0,
+        "dangerous_encounters": 3.5,
         "min_ttc": 0.05532521261685622,
         "min_separation": 0.0,
         "pet": 2.3,
@@ -134,7 +152,7 @@
         "speed_excess": 3.632823702427284,
         "stopping_margin": -30.580432983989127,
         "travel_time": 9.5375,
-        "latency_ms": 11.41081700001223,
+        "latency_ms": 7.904081749757097,
         "loss": 95.12609921180224
       }
     },
@@ -147,40 +165,206 @@
     "frontier": [
       {
         "cost": 0,
-        "loss": 90.4963921714152,
-        "items": []
+        "maintenance": 0,
+        "loss": 90.5,
+        "items": [],
+        "ids": []
       },
       {
         "cost": 48000,
-        "loss": 81.45384496386039,
+        "maintenance": 5800,
+        "loss": 81.45,
         "items": [
           "Improved road markings"
+        ],
+        "ids": [
+          "markings"
         ]
       },
       {
         "cost": 66500,
-        "loss": 68.36727479219545,
+        "maintenance": 7600,
+        "loss": 68.37,
         "items": [
           "Static speed-limit signage",
           "Improved road markings"
+        ],
+        "ids": [
+          "speed-limit",
+          "markings"
         ]
       },
       {
         "cost": 108500,
-        "loss": 60.42912745259657,
+        "maintenance": 12000,
+        "loss": 60.43,
         "items": [
           "Static speed-limit signage",
           "Rumble strips",
           "Improved road markings"
+        ],
+        "ids": [
+          "speed-limit",
+          "rumble",
+          "markings"
         ]
       },
       {
         "cost": 163000,
-        "loss": 58.785114889881726,
+        "maintenance": 15800,
+        "loss": 58.79,
         "items": [
           "Improved road markings",
           "Visibility improvements"
+        ],
+        "ids": [
+          "markings",
+          "visibility"
         ]
+      }
+    ],
+    "alternatives": [
+      {
+        "items": [
+          "Improved road markings",
+          "Visibility improvements"
+        ],
+        "ids": [
+          "markings",
+          "visibility"
+        ],
+        "cost": 163000,
+        "maintenance": 15800,
+        "training_loss": 58.79,
+        "is_selected": true,
+        "is_greedy": true
+      },
+      {
+        "items": [
+          "Static speed-limit signage",
+          "Rumble strips",
+          "Improved road markings"
+        ],
+        "ids": [
+          "speed-limit",
+          "rumble",
+          "markings"
+        ],
+        "cost": 108500,
+        "maintenance": 12000,
+        "training_loss": 60.43,
+        "is_selected": false,
+        "is_greedy": false
+      },
+      {
+        "items": [
+          "Static speed-limit signage",
+          "Improved road markings"
+        ],
+        "ids": [
+          "speed-limit",
+          "markings"
+        ],
+        "cost": 66500,
+        "maintenance": 7600,
+        "training_loss": 68.37,
+        "is_selected": false,
+        "is_greedy": false
+      },
+      {
+        "items": [
+          "GhostRoad cooperative sensing"
+        ],
+        "ids": [
+          "ghost"
+        ],
+        "cost": 142000,
+        "maintenance": 18400,
+        "training_loss": 78.11,
+        "is_selected": false,
+        "is_greedy": false
+      },
+      {
+        "items": [
+          "Improved road markings"
+        ],
+        "ids": [
+          "markings"
+        ],
+        "cost": 48000,
+        "maintenance": 5800,
+        "training_loss": 81.45,
+        "is_selected": false,
+        "is_greedy": false
+      },
+      {
+        "items": [
+          "Visibility improvements"
+        ],
+        "ids": [
+          "visibility"
+        ],
+        "cost": 115000,
+        "maintenance": 10000,
+        "training_loss": 82.72,
+        "is_selected": false,
+        "is_greedy": false
+      }
+    ],
+    "individual_strategies": [
+      {
+        "id": "speed-limit",
+        "name": "Static speed-limit signage",
+        "cost": 18500,
+        "maintenance": 1800,
+        "feasible": true,
+        "training_loss": 97.38,
+        "benefit": -6.88
+      },
+      {
+        "id": "dynamic",
+        "name": "Dynamic speed advisory board",
+        "cost": 92000,
+        "maintenance": 9200,
+        "feasible": true,
+        "training_loss": 89.74,
+        "benefit": 0.75
+      },
+      {
+        "id": "rumble",
+        "name": "Rumble strips",
+        "cost": 42000,
+        "maintenance": 4400,
+        "feasible": true,
+        "training_loss": 106.32,
+        "benefit": -15.82
+      },
+      {
+        "id": "markings",
+        "name": "Improved road markings",
+        "cost": 48000,
+        "maintenance": 5800,
+        "feasible": true,
+        "training_loss": 81.45,
+        "benefit": 9.04
+      },
+      {
+        "id": "visibility",
+        "name": "Visibility improvements",
+        "cost": 115000,
+        "maintenance": 10000,
+        "feasible": true,
+        "training_loss": 82.72,
+        "benefit": 7.77
+      },
+      {
+        "id": "ghost",
+        "name": "GhostRoad cooperative sensing",
+        "cost": 142000,
+        "maintenance": 18400,
+        "feasible": true,
+        "training_loss": 78.11,
+        "benefit": 12.38
       }
     ],
     "sensitivity": [
@@ -229,7 +413,8 @@
         "selected": false,
         "reason": "Excluded by the cost-adjusted robust objective over evaluated feasible plans.",
         "standalone_benefit": -6.884154554692358,
-        "cost": 18500
+        "cost": 18500,
+        "maintenance": 1800
       },
       {
         "id": "dynamic",
@@ -237,7 +422,8 @@
         "selected": false,
         "reason": "Excluded by the cost-adjusted robust objective over evaluated feasible plans.",
         "standalone_benefit": 0.7516313783348068,
-        "cost": 92000
+        "cost": 92000,
+        "maintenance": 9200
       },
       {
         "id": "rumble",
@@ -245,7 +431,8 @@
         "selected": false,
         "reason": "Excluded by the cost-adjusted robust objective over evaluated feasible plans.",
         "standalone_benefit": -15.823305743885513,
-        "cost": 42000
+        "cost": 42000,
+        "maintenance": 4400
       },
       {
         "id": "markings",
@@ -253,7 +440,8 @@
         "selected": true,
         "reason": "Marginal change in robust training loss: +23.94 units.",
         "standalone_benefit": 9.042547207554804,
-        "cost": 48000
+        "cost": 48000,
+        "maintenance": 5800
       },
       {
         "id": "visibility",
@@ -261,7 +449,8 @@
         "selected": true,
         "reason": "Marginal change in robust training loss: +22.67 units.",
         "standalone_benefit": 7.773518246091484,
-        "cost": 115000
+        "cost": 115000,
+        "maintenance": 10000
       },
       {
         "id": "ghost",
@@ -269,10 +458,12 @@
         "selected": false,
         "reason": "Excluded by the cost-adjusted robust objective over evaluated feasible plans.",
         "standalone_benefit": 12.382416749093949,
-        "cost": 142000
+        "cost": 142000,
+        "maintenance": 18400
       }
     ],
-    "benefit_per_rupee": 0.00024995179985560633
+    "benefit_per_rupee": 0.00024995179985560633,
+    "optimality_note": "Mixed-integer solution is globally optimal for the pairwise surrogate over candidate shortlist; reported frontier spans evaluated simulator plans rather than all combinatorial subsets."
   },
   "evaluation": {
     "runs": 100,
@@ -313,6 +504,12 @@
         "condition": "narrow road or weak delineation",
         "constraint": "Adequate marked width and pavement",
         "disadvantage": "Wear and recurring maintenance",
+        "category": "delineation",
+        "affected_parameters": [
+          "lateral_excursion (-36% curve encroachment)",
+          "clearance_gain (+0.65 m)",
+          "target_speed (-7% +/-4%)"
+        ],
         "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
         "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
         "at": 322.20910756311866
@@ -328,6 +525,12 @@
         "condition": "occluded approaches",
         "constraint": "Landowner and environmental review",
         "disadvantage": "Clearing is constrained by topography and ecology",
+        "category": "visibility",
+        "affected_parameters": [
+          "clearance_gain (+2.2 m sightline)",
+          "occluder_radius (-28% sight obstruction)",
+          "target_speed (-6% +/-4%)"
+        ],
         "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
         "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
         "at": 322.20910756311866
@@ -345,6 +548,12 @@
           "mean": 1.17,
           "low": 1.076229565243176,
           "high": 1.263770434756824,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 3.55,
+          "low": 3.446858498017834,
+          "high": 3.653141501982166,
           "n": 100
         },
         "min_ttc": {
@@ -408,9 +617,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 16.822900170004687,
-          "low": 14.229400470577257,
-          "high": 19.416399869432116,
+          "mean": 8.045777240008647,
+          "low": 7.9022810789531155,
+          "high": 8.18927340106418,
           "n": 100
         },
         "loss": {
@@ -443,6 +652,12 @@
           "mean": 1.13,
           "low": 1.0257844779594638,
           "high": 1.234215522040536,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 3.57,
+          "low": 3.456294874196986,
+          "high": 3.6837051258030136,
           "n": 100
         },
         "min_ttc": {
@@ -506,9 +721,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 17.162641429993073,
-          "low": 14.45169172721813,
-          "high": 19.873591132768016,
+          "mean": 9.017928810008016,
+          "low": 8.88547968058119,
+          "high": 9.150377939434842,
           "n": 100
         },
         "loss": {
@@ -541,6 +756,12 @@
           "mean": 1.56,
           "low": 1.383154786084953,
           "high": 1.7368452139150472,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 3.75,
+          "low": 3.6591592714144836,
+          "high": 3.8408407285855164,
           "n": 100
         },
         "min_ttc": {
@@ -604,9 +825,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 17.02791049000325,
-          "low": 14.73483433801255,
-          "high": 19.32098664199395,
+          "mean": 9.39378566999494,
+          "low": 9.219081411285057,
+          "high": 9.568489928704825,
           "n": 100
         },
         "loss": {
@@ -639,6 +860,12 @@
           "mean": 1.87,
           "low": 1.7481896523162714,
           "high": 1.9918103476837288,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 3.23,
+          "low": 3.1288833677815684,
+          "high": 3.3311166322184316,
           "n": 100
         },
         "min_ttc": {
@@ -702,9 +929,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 23.578373250002187,
-          "low": 20.355770443324307,
-          "high": 26.800976056680067,
+          "mean": 13.508318189979036,
+          "low": 13.325869076961238,
+          "high": 13.690767302996834,
           "n": 100
         },
         "loss": {
@@ -737,6 +964,12 @@
           "mean": 2.01,
           "low": 1.895458539599085,
           "high": 2.1245414604009145,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 3.09,
+          "low": 3.0263411703040832,
+          "high": 3.1536588296959165,
           "n": 100
         },
         "min_ttc": {
@@ -800,9 +1033,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 17.81398039998976,
-          "low": 15.303260546348623,
-          "high": 20.324700253630894,
+          "mean": 9.68852571001662,
+          "low": 9.445948471421053,
+          "high": 9.931102948612187,
           "n": 100
         },
         "loss": {
@@ -837,6 +1070,12 @@
           "mean": -0.04,
           "low": -0.1658726058453513,
           "high": 0.08587260584535128,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 0.02,
+          "low": -0.09621318371997784,
+          "high": 0.13621318371997784,
           "n": 100
         },
         "min_ttc": {
@@ -900,9 +1139,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 0.33974125998838645,
-          "low": -3.4734535706975493,
-          "high": 4.152936090674322,
+          "mean": 0.9721515699993688,
+          "low": 0.8360594537447238,
+          "high": 1.108243686254014,
           "n": 100
         },
         "loss": {
@@ -935,6 +1174,12 @@
           "mean": 0.39,
           "low": 0.17915027624459284,
           "high": 0.6008497237554071,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": 0.2,
+          "low": 0.07076022195806964,
+          "high": 0.3292397780419304,
           "n": 100
         },
         "min_ttc": {
@@ -998,9 +1243,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 0.20501031999856423,
-          "low": -3.319804651967483,
-          "high": 3.7298252919646115,
+          "mean": 1.3480084299862938,
+          "low": 1.1384283413225254,
+          "high": 1.5575885186500622,
           "n": 100
         },
         "loss": {
@@ -1033,6 +1278,12 @@
           "mean": 0.7,
           "low": 0.5367666251958536,
           "high": 0.8632333748041463,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": -0.32,
+          "low": -0.4425427299451914,
+          "high": -0.19745727005480865,
           "n": 100
         },
         "min_ttc": {
@@ -1096,9 +1347,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 6.7554730799975005,
-          "low": 2.3836368360988303,
-          "high": 11.12730932389617,
+          "mean": 5.462540949970389,
+          "low": 5.2508381477063155,
+          "high": 5.674243752234463,
           "n": 100
         },
         "loss": {
@@ -1131,6 +1382,12 @@
           "mean": 0.84,
           "low": 0.6836862572817672,
           "high": 0.9963137427182327,
+          "n": 100
+        },
+        "dangerous_encounters": {
+          "mean": -0.46,
+          "low": -0.5633148653537088,
+          "high": -0.3566851346462913,
           "n": 100
         },
         "min_ttc": {
@@ -1194,9 +1451,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 0.991080229985073,
-          "low": -2.377286781167154,
-          "high": 4.3594472411373,
+          "mean": 1.642748470007973,
+          "low": 1.36579788161699,
+          "high": 1.9196990583989562,
           "n": 100
         },
         "loss": {
@@ -1234,6 +1491,12 @@
             "high": 1.3773782700751789,
             "n": 34
           },
+          "dangerous_encounters": {
+            "mean": 3.4411764705882355,
+            "low": 3.26532439338302,
+            "high": 3.617028547793451,
+            "n": 34
+          },
           "loss": {
             "mean": 88.6038177792617,
             "low": 82.51002393781121,
@@ -1258,6 +1521,12 @@
             "mean": 1.1764705882352942,
             "low": 0.941692842247593,
             "high": 1.4112483342229953,
+            "n": 34
+          },
+          "dangerous_encounters": {
+            "mean": 3.5294117647058822,
+            "low": 3.3526365731412002,
+            "high": 3.7061869562705643,
             "n": 34
           },
           "loss": {
@@ -1286,6 +1555,12 @@
             "high": 2.076135797470523,
             "n": 34
           },
+          "dangerous_encounters": {
+            "mean": 3.823529411764706,
+            "low": 3.688515129042127,
+            "high": 3.958543694487285,
+            "n": 34
+          },
           "loss": {
             "mean": 82.82326327648356,
             "low": 76.97239499674863,
@@ -1312,6 +1587,12 @@
             "high": 2.042029396471046,
             "n": 34
           },
+          "dangerous_encounters": {
+            "mean": 3.2941176470588234,
+            "low": 3.0746267276328507,
+            "high": 3.513608566484796,
+            "n": 34
+          },
           "loss": {
             "mean": 65.7564959930991,
             "low": 58.700882194680254,
@@ -1336,6 +1617,12 @@
             "mean": 1.8823529411764706,
             "low": 1.6761152176843415,
             "high": 2.0885906646685997,
+            "n": 34
+          },
+          "dangerous_encounters": {
+            "mean": 3.0294117647058822,
+            "low": 2.9695730794867843,
+            "high": 3.08925044992498,
             "n": 34
           },
           "loss": {
@@ -1366,6 +1653,12 @@
             "high": 1.2684174671969604,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 3.727272727272727,
+            "low": 3.5440360353883396,
+            "high": 3.9105094191571146,
+            "n": 33
+          },
           "loss": {
             "mean": 103.04728402470415,
             "low": 97.71732694949635,
@@ -1390,6 +1683,12 @@
             "mean": 1.0,
             "low": 0.8746354188639894,
             "high": 1.1253645811360107,
+            "n": 33
+          },
+          "dangerous_encounters": {
+            "mean": 3.727272727272727,
+            "low": 3.4882118510134674,
+            "high": 3.9663336035319867,
             "n": 33
           },
           "loss": {
@@ -1418,6 +1717,12 @@
             "high": 1.7989093068986428,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 3.787878787878788,
+            "low": 3.6160429563761007,
+            "high": 3.9597146193814754,
+            "n": 33
+          },
           "loss": {
             "mean": 92.48571188812832,
             "low": 84.72034861690065,
@@ -1444,6 +1749,12 @@
             "high": 2.2507291622720214,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 3.272727272727273,
+            "low": 3.112360361704362,
+            "high": 3.433094183750184,
+            "n": 33
+          },
           "loss": {
             "mean": 64.76940111935193,
             "low": 59.61251614266674,
@@ -1468,6 +1779,12 @@
             "mean": 2.0606060606060606,
             "low": 1.8445676756936256,
             "high": 2.2766444455184955,
+            "n": 33
+          },
+          "dangerous_encounters": {
+            "mean": 3.272727272727273,
+            "low": 3.112360361704362,
+            "high": 3.433094183750184,
             "n": 33
           },
           "loss": {
@@ -1498,6 +1815,12 @@
             "high": 1.3593265581060514,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 3.484848484848485,
+            "low": 3.3048899948678447,
+            "high": 3.664806974829125,
+            "n": 33
+          },
           "loss": {
             "mean": 89.88297924003483,
             "low": 84.89767601923036,
@@ -1522,6 +1845,12 @@
             "mean": 1.2121212121212122,
             "low": 1.0402853806185248,
             "high": 1.3839570436238995,
+            "n": 33
+          },
+          "dangerous_encounters": {
+            "mean": 3.4545454545454546,
+            "low": 3.2752497973510097,
+            "high": 3.6338411117398994,
             "n": 33
           },
           "loss": {
@@ -1550,6 +1879,12 @@
             "high": 1.7317091617080704,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 3.6363636363636362,
+            "low": 3.463147575206281,
+            "high": 3.8095796975209915,
+            "n": 33
+          },
           "loss": {
             "mean": 86.33037007915522,
             "low": 80.10512522255773,
@@ -1574,6 +1909,12 @@
             "mean": 1.7878787878787878,
             "low": 1.6160429563761005,
             "high": 1.9597146193814752,
+            "n": 33
+          },
+          "dangerous_encounters": {
+            "mean": 3.121212121212121,
+            "low": 2.9740067752272816,
+            "high": 3.2684174671969606,
             "n": 33
           },
           "loss": {
@@ -1602,6 +1943,12 @@
             "high": 2.2760848494054637,
             "n": 33
           },
+          "dangerous_encounters": {
+            "mean": 2.9696969696969697,
+            "low": 2.9079717168648456,
+            "high": 3.031422222529094,
+            "n": 33
+          },
           "loss": {
             "mean": 50.43257161067031,
             "low": 45.66004281337843,
@@ -1617,6 +1964,318 @@
         }
       }
     },
+    "encounter_transitions": {
+      "Static signage": {
+        "contacts_avoided_to_safe": 1,
+        "contacts_shifted_to_conflict": 16,
+        "newly_induced_conflicts": 12,
+        "newly_induced_contacts": 4,
+        "persistent_contacts": 221,
+        "persistent_conflicts": 85,
+        "conflicts_resolved_to_safe": 13
+      },
+      "Dynamic advisory": {
+        "contacts_avoided_to_safe": 1,
+        "contacts_shifted_to_conflict": 73,
+        "newly_induced_conflicts": 31,
+        "newly_induced_contacts": 1,
+        "persistent_contacts": 164,
+        "persistent_conflicts": 52,
+        "conflicts_resolved_to_safe": 11
+      },
+      "GhostRoad": {
+        "contacts_avoided_to_safe": 5,
+        "contacts_shifted_to_conflict": 110,
+        "newly_induced_conflicts": 7,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 123,
+        "persistent_conflicts": 70,
+        "conflicts_resolved_to_safe": 34
+      },
+      "RoadPatch plan": {
+        "contacts_avoided_to_safe": 2,
+        "contacts_shifted_to_conflict": 130,
+        "newly_induced_conflicts": 1,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 106,
+        "persistent_conflicts": 70,
+        "conflicts_resolved_to_safe": 45
+      }
+    },
+    "weight_sensitivity": {
+      "Balanced (30 / 7)": {
+        "Baseline": 93.79,
+        "Static signage": 93.43,
+        "Dynamic advisory": 87.17,
+        "GhostRoad": 64.17,
+        "RoadPatch plan": 56.91
+      },
+      "Contact-dominant (60 / 5)": {
+        "Baseline": 158.09,
+        "Static signage": 160.14,
+        "Dynamic advisory": 146.05,
+        "GhostRoad": 97.7,
+        "RoadPatch plan": 81.53
+      },
+      "Conflict-averse (20 / 15)": {
+        "Baseline": 81.11,
+        "Static signage": 79.22,
+        "Dynamic advisory": 78.34,
+        "GhostRoad": 66.08,
+        "RoadPatch plan": 62.66
+      },
+      "Mobility-weighted (25 / 6)": {
+        "Baseline": 89.47,
+        "Static signage": 89.05,
+        "Dynamic advisory": 83.84,
+        "GhostRoad": 64.76,
+        "RoadPatch plan": 58.8
+      }
+    },
+    "vehicle_class_summary": {
+      "Baseline": {
+        "motorcycle": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 56.5,
+          "mean_min_margin_m": -34.8,
+          "contacts_per_vehicle": 0.99,
+          "conflicts_per_vehicle": 1.53
+        },
+        "truck": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 46.0,
+          "mean_min_margin_m": -16.0,
+          "contacts_per_vehicle": 1.98,
+          "conflicts_per_vehicle": 2.0
+        },
+        "car": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 56.3,
+          "mean_min_margin_m": -34.3,
+          "contacts_per_vehicle": 1.37,
+          "conflicts_per_vehicle": 2.0
+        },
+        "bus": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 44.9,
+          "mean_min_margin_m": -13.9,
+          "contacts_per_vehicle": 0.42,
+          "conflicts_per_vehicle": 1.53
+        }
+      },
+      "RoadPatch plan": {
+        "motorcycle": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 56.5,
+          "mean_min_margin_m": -11.9,
+          "contacts_per_vehicle": 0.27,
+          "conflicts_per_vehicle": 1.09
+        },
+        "truck": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 46.0,
+          "mean_min_margin_m": 3.6,
+          "contacts_per_vehicle": 0.99,
+          "conflicts_per_vehicle": 1.99
+        },
+        "car": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 56.3,
+          "mean_min_margin_m": -14.1,
+          "contacts_per_vehicle": 0.81,
+          "conflicts_per_vehicle": 2.0
+        },
+        "bus": {
+          "vehicles_observed": 100,
+          "mean_max_speed_kmh": 44.7,
+          "mean_min_margin_m": 3.5,
+          "contacts_per_vehicle": 0.09,
+          "conflicts_per_vehicle": 1.1
+        }
+      }
+    },
+    "interaction_matrix": [
+      {
+        "a": "Static speed-limit signage",
+        "b": "Rumble strips",
+        "a_id": "speed-limit",
+        "b_id": "rumble",
+        "pair_loss": 78.67,
+        "interaction_residual": -19.07,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Static speed-limit signage",
+        "b": "Improved road markings",
+        "a_id": "speed-limit",
+        "b_id": "markings",
+        "pair_loss": 63.83,
+        "interaction_residual": -15.3,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Static speed-limit signage",
+        "b": "Reflective road markers",
+        "a_id": "speed-limit",
+        "b_id": "markers",
+        "pair_loss": 86.35,
+        "interaction_residual": -6.42,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Static speed-limit signage",
+        "b": "Visibility improvements",
+        "a_id": "speed-limit",
+        "b_id": "visibility",
+        "pair_loss": 74.89,
+        "interaction_residual": -11.45,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Static speed-limit signage",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "speed-limit",
+        "b_id": "ghost",
+        "pair_loss": 57.53,
+        "interaction_residual": -11.89,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Dynamic speed advisory board",
+        "b": "Rumble strips",
+        "a_id": "dynamic",
+        "b_id": "rumble",
+        "pair_loss": 63.95,
+        "interaction_residual": -29.14,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Dynamic speed advisory board",
+        "b": "Improved road markings",
+        "a_id": "dynamic",
+        "b_id": "markings",
+        "pair_loss": 57.78,
+        "interaction_residual": -16.7,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Dynamic speed advisory board",
+        "b": "Reflective road markers",
+        "a_id": "dynamic",
+        "b_id": "markers",
+        "pair_loss": 80.73,
+        "interaction_residual": -7.38,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Dynamic speed advisory board",
+        "b": "Visibility improvements",
+        "a_id": "dynamic",
+        "b_id": "visibility",
+        "pair_loss": 72.97,
+        "interaction_residual": -8.71,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Dynamic speed advisory board",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "dynamic",
+        "b_id": "ghost",
+        "pair_loss": 42.68,
+        "interaction_residual": -22.09,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Rumble strips",
+        "b": "Improved road markings",
+        "a_id": "rumble",
+        "b_id": "markings",
+        "pair_loss": 57.81,
+        "interaction_residual": -21.69,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Rumble strips",
+        "b": "Reflective road markers",
+        "a_id": "rumble",
+        "b_id": "markers",
+        "pair_loss": 73.12,
+        "interaction_residual": -20.02,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Rumble strips",
+        "b": "Visibility improvements",
+        "a_id": "rumble",
+        "b_id": "visibility",
+        "pair_loss": 69.21,
+        "interaction_residual": -17.5,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Rumble strips",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "rumble",
+        "b_id": "ghost",
+        "pair_loss": 42.76,
+        "interaction_residual": -27.04,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Improved road markings",
+        "b": "Reflective road markers",
+        "a_id": "markings",
+        "b_id": "markers",
+        "pair_loss": 71.96,
+        "interaction_residual": -2.58,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Improved road markings",
+        "b": "Visibility improvements",
+        "a_id": "markings",
+        "b_id": "visibility",
+        "pair_loss": 54.08,
+        "interaction_residual": -14.02,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Improved road markings",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "markings",
+        "b_id": "ghost",
+        "pair_loss": 41.16,
+        "interaction_residual": -10.03,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Reflective road markers",
+        "b": "Visibility improvements",
+        "a_id": "markers",
+        "b_id": "visibility",
+        "pair_loss": 74.42,
+        "interaction_residual": -7.32,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Reflective road markers",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "markers",
+        "b_id": "ghost",
+        "pair_loss": 53.9,
+        "interaction_residual": -10.93,
+        "interpretation": "synergistic"
+      },
+      {
+        "a": "Visibility improvements",
+        "b": "GhostRoad cooperative sensing",
+        "a_id": "visibility",
+        "b_id": "ghost",
+        "pair_loss": 56.67,
+        "interaction_residual": -1.72,
+        "interpretation": "synergistic"
+      }
+    ],
     "failure_cases": [
       {
         "seed": 2027,
@@ -1624,6 +2283,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": null,
         "min_separation": 0.0,
         "pet": 0.5999999999999996,
@@ -1634,7 +2294,7 @@
         "speed_excess": 1.7951760565876715,
         "stopping_margin": -1.1042588072318722,
         "travel_time": 10.85,
-        "latency_ms": 13.82832299987058,
+        "latency_ms": 9.99270800002705,
         "loss": 50.81333533548042,
         "cost": 163000,
         "maintenance": 15800
@@ -1645,6 +2305,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.14550650278294366,
         "min_separation": 0.0,
         "pet": 1.0,
@@ -1655,7 +2316,7 @@
         "speed_excess": 2.4541927683552363,
         "stopping_margin": -19.92201183232516,
         "travel_time": 10.65,
-        "latency_ms": 13.550599999916813,
+        "latency_ms": 10.098637000282906,
         "loss": 54.244069967570645,
         "cost": 163000,
         "maintenance": 15800
@@ -1666,6 +2327,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.10479372846670215,
         "min_separation": 0.0,
         "pet": 2.4000000000000004,
@@ -1676,7 +2338,7 @@
         "speed_excess": 3.497711121653606,
         "stopping_margin": -18.941596154642838,
         "travel_time": 9.6,
-        "latency_ms": 19.62445399999524,
+        "latency_ms": 9.014838999974017,
         "loss": 55.418745294749336,
         "cost": 163000,
         "maintenance": 15800
@@ -1687,6 +2349,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.6153745397373106,
         "min_separation": 0.0,
         "pet": 1.1999999999999993,
@@ -1697,7 +2360,7 @@
         "speed_excess": 2.876537704208626,
         "stopping_margin": -9.506130855169516,
         "travel_time": 10.2,
-        "latency_ms": 17.299750000120184,
+        "latency_ms": 9.092093000163004,
         "loss": 53.408257337905845,
         "cost": 163000,
         "maintenance": 15800
@@ -1708,6 +2371,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.06843757973501155,
         "min_separation": 0.0,
         "pet": 1.1999999999999993,
@@ -1718,7 +2382,7 @@
         "speed_excess": 3.094331327517031,
         "stopping_margin": -36.685182267005985,
         "travel_time": 9.9,
-        "latency_ms": 13.088610000068002,
+        "latency_ms": 15.796976000274299,
         "loss": 57.185003818738025,
         "cost": 163000,
         "maintenance": 15800
@@ -1729,6 +2393,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.032105119599846965,
         "min_separation": 0.0,
         "pet": 1.0,
@@ -1739,7 +2404,7 @@
         "speed_excess": 3.2147347908428245,
         "stopping_margin": -6.986341111064618,
         "travel_time": 9.55,
-        "latency_ms": 11.664066999856004,
+        "latency_ms": 14.134089999970456,
         "loss": 53.394300009786924,
         "cost": 163000,
         "maintenance": 15800
@@ -1750,6 +2415,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 2,
         "conflicts": 1,
+        "dangerous_encounters": 3,
         "min_ttc": 0.03875501663080476,
         "min_separation": 0.0,
         "pet": 0.6000000000000014,
@@ -1760,7 +2426,7 @@
         "speed_excess": 3.027202040492054,
         "stopping_margin": -19.152757020125563,
         "travel_time": 9.75,
-        "latency_ms": 21.50474900008703,
+        "latency_ms": 9.219174999998359,
         "loss": 77.7458816774036,
         "cost": 163000,
         "maintenance": 15800
@@ -1771,6 +2437,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.10564409283292704,
         "min_separation": 0.0,
         "pet": 2.4000000000000004,
@@ -1781,7 +2448,7 @@
         "speed_excess": 2.9220937308253387,
         "stopping_margin": -39.96302015159995,
         "travel_time": 10.35,
-        "latency_ms": 13.137480999830586,
+        "latency_ms": 9.250433000033809,
         "loss": 57.49304258902854,
         "cost": 163000,
         "maintenance": 15800
@@ -1792,6 +2459,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.6853579481952238,
         "min_separation": 0.0,
         "pet": 1.1999999999999993,
@@ -1802,7 +2470,7 @@
         "speed_excess": 3.143568427922559,
         "stopping_margin": -7.545068244824066,
         "travel_time": 9.6,
-        "latency_ms": 10.25638600003731,
+        "latency_ms": 8.894794999832811,
         "loss": 53.37056835650323,
         "cost": 163000,
         "maintenance": 15800
@@ -1813,6 +2481,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.03224193450756746,
         "min_separation": 0.0,
         "pet": 0.8000000000000007,
@@ -1823,7 +2492,7 @@
         "speed_excess": 2.9704453997547406,
         "stopping_margin": -15.189764555316309,
         "travel_time": 9.799999999999999,
-        "latency_ms": 12.807679999923494,
+        "latency_ms": 8.68060599987075,
         "loss": 54.157382031798704,
         "cost": 163000,
         "maintenance": 15800
@@ -1834,6 +2503,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 2,
         "conflicts": 1,
+        "dangerous_encounters": 3,
         "min_ttc": 0.08481026252572992,
         "min_separation": 0.0,
         "pet": 1.3999999999999995,
@@ -1844,7 +2514,7 @@
         "speed_excess": 3.6643023374283996,
         "stopping_margin": -44.181453591467616,
         "travel_time": 8.85,
-        "latency_ms": 12.066534000041429,
+        "latency_ms": 8.744005000153265,
         "loss": 81.70397270677623,
         "cost": 163000,
         "maintenance": 15800
@@ -1855,6 +2525,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.18763809587515148,
         "min_separation": 0.0,
         "pet": 3.200000000000001,
@@ -1865,7 +2536,7 @@
         "speed_excess": 2.966034248892385,
         "stopping_margin": -15.689284321023514,
         "travel_time": 10.3,
-        "latency_ms": 12.237897999966663,
+        "latency_ms": 9.466186000281596,
         "loss": 54.39026175996087,
         "cost": 163000,
         "maintenance": 15800
@@ -1876,6 +2547,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.03943779910867857,
         "min_separation": 0.0,
         "pet": 3.0,
@@ -1886,7 +2558,7 @@
         "speed_excess": 3.093565434497981,
         "stopping_margin": -59.64329700900821,
         "travel_time": 10.4,
-        "latency_ms": 11.511589000065214,
+        "latency_ms": 9.243825000339712,
         "loss": 60.34333330636784,
         "cost": 163000,
         "maintenance": 15800
@@ -1897,6 +2569,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.18325623136921426,
         "min_separation": 0.0,
         "pet": 0.1999999999999993,
@@ -1907,7 +2580,7 @@
         "speed_excess": 2.7742074127100427,
         "stopping_margin": -12.294023112104256,
         "travel_time": 10.5,
-        "latency_ms": 13.95479100006014,
+        "latency_ms": 9.38976299994465,
         "loss": 53.71195486490962,
         "cost": 163000,
         "maintenance": 15800
@@ -1918,6 +2591,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.06749071279602073,
         "min_separation": 0.0,
         "pet": 0.5999999999999996,
@@ -1928,7 +2602,7 @@
         "speed_excess": 3.1743286953109067,
         "stopping_margin": -6.37147699200149,
         "travel_time": 9.4,
-        "latency_ms": 37.983737000104156,
+        "latency_ms": 9.07927100024608,
         "loss": 53.19721792145764,
         "cost": 163000,
         "maintenance": 15800
@@ -1939,6 +2613,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 3,
+        "dangerous_encounters": 4,
         "min_ttc": 0.115943874852792,
         "min_separation": 0.0,
         "pet": 2.799999999999999,
@@ -1949,7 +2624,7 @@
         "speed_excess": 3.3144235167057343,
         "stopping_margin": -52.41994906391142,
         "travel_time": 10.2,
-        "latency_ms": 8.244116000014401,
+        "latency_ms": 8.73654399993029,
         "loss": 66.68767100503766,
         "cost": 163000,
         "maintenance": 15800
@@ -1960,6 +2635,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 2,
         "conflicts": 1,
+        "dangerous_encounters": 3,
         "min_ttc": 0.035539239369601544,
         "min_separation": 0.0,
         "pet": 0.6000000000000014,
@@ -1970,7 +2646,7 @@
         "speed_excess": 3.8036512800422178,
         "stopping_margin": -20.65217017567862,
         "travel_time": 9.6,
-        "latency_ms": 7.800972000040929,
+        "latency_ms": 8.904253999844514,
         "loss": 79.13062417090576,
         "cost": 163000,
         "maintenance": 15800
@@ -1981,6 +2657,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 3,
+        "dangerous_encounters": 4,
         "min_ttc": 0.12719021616361886,
         "min_separation": 0.0,
         "pet": 1.5999999999999996,
@@ -1991,7 +2668,7 @@
         "speed_excess": 3.4816208481232236,
         "stopping_margin": -33.137509411590585,
         "travel_time": 9.65,
-        "latency_ms": 10.249112000110472,
+        "latency_ms": 8.713109999916924,
         "loss": 64.25596958050393,
         "cost": 163000,
         "maintenance": 15800
@@ -2002,6 +2679,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.25292962974132854,
         "min_separation": 0.0,
         "pet": 0.5999999999999996,
@@ -2012,7 +2690,7 @@
         "speed_excess": 2.85875153750116,
         "stopping_margin": -4.29517558354884,
         "travel_time": 9.85,
-        "latency_ms": 41.4960279999832,
+        "latency_ms": 9.137157000168372,
         "loss": 52.5798752858632,
         "cost": 163000,
         "maintenance": 15800
@@ -2023,6 +2701,7 @@
         "treatment": "RoadPatch plan",
         "collisions": 1,
         "conflicts": 2,
+        "dangerous_encounters": 3,
         "min_ttc": 0.1406255917593644,
         "min_separation": 0.0,
         "pet": 0.0,
@@ -2033,18 +2712,19 @@
         "speed_excess": 3.041574374077074,
         "stopping_margin": -8.421038171879943,
         "travel_time": 9.6,
-        "latency_ms": 9.037329999955546,
+        "latency_ms": 8.922001000428281,
         "loss": 53.32125396086771,
         "cost": 163000,
         "maintenance": 15800
       }
     ],
-    "limitations": "95% Student t intervals describe model samples and are not field estimates. TTC and PET condition on defined observations."
+    "limitations": "95% Student t intervals describe model samples and are not field estimates. TTC and PET condition on defined observations. Contact pairs are excluded from the serious-conflict count within the same run."
   },
   "replay": {
     "baseline": {
       "collisions": 1,
       "conflicts": 2,
+      "dangerous_encounters": 3,
       "min_ttc": 0.158300269106235,
       "min_separation": 0.0,
       "pet": 3.1999999999999993,
@@ -2055,11 +2735,12 @@
       "speed_excess": 3.7451445262301806,
       "stopping_margin": -30.32000084242109,
       "travel_time": 9.65,
-      "latency_ms": 12.652130000105899
+      "latency_ms": 10.420363999855908
     },
     "delineation": {
       "collisions": 0,
       "conflicts": 2,
+      "dangerous_encounters": 2,
       "min_ttc": 0.11977189157266022,
       "min_separation": 0.08239563502973457,
       "pet": 2.799999999999999,
@@ -2070,7 +2751,177 @@
       "speed_excess": 2.8823797614956916,
       "stopping_margin": -12.59388036479082,
       "travel_time": 10.25,
-      "latency_ms": 11.652513000171894
+      "latency_ms": 12.144847999934427
     }
+  },
+  "benchmarks": {
+    "runs_per_corridor": 25,
+    "weather_modes": [
+      "day",
+      "rain",
+      "night"
+    ],
+    "plan": [
+      {
+        "id": "markings",
+        "name": "Improved road markings",
+        "cost": 48000,
+        "maintenance": 5800,
+        "speed_effect": 0.07,
+        "uncertainty": 0.04,
+        "clearance_gain": 0.65,
+        "condition": "narrow road or weak delineation",
+        "constraint": "Adequate marked width and pavement",
+        "disadvantage": "Wear and recurring maintenance",
+        "category": "delineation",
+        "affected_parameters": [
+          "lateral_excursion (-36% curve encroachment)",
+          "clearance_gain (+0.65 m)",
+          "target_speed (-7% +/-4%)"
+        ],
+        "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
+        "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
+        "at": 322.20910756311866
+      },
+      {
+        "id": "visibility",
+        "name": "Visibility improvements",
+        "cost": 115000,
+        "maintenance": 10000,
+        "speed_effect": 0.06,
+        "uncertainty": 0.04,
+        "clearance_gain": 2.2,
+        "condition": "occluded approaches",
+        "constraint": "Landowner and environmental review",
+        "disadvantage": "Clearing is constrained by topography and ecology",
+        "category": "visibility",
+        "affected_parameters": [
+          "clearance_gain (+2.2 m sightline)",
+          "occluder_radius (-28% sight obstruction)",
+          "target_speed (-6% +/-4%)"
+        ],
+        "evidence": "Illustrative cost and effect assumptions. FHWA Proven Safety Countermeasures informs treatment categories.",
+        "source_url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
+        "at": 322.20910756311866
+      }
+    ],
+    "corridors": [
+      {
+        "road_id": "valparai",
+        "road_name": "Valparai Ghat \u00b7 Hairpin 07",
+        "region": "Western Ghats, Tamil Nadu",
+        "source": "Synthetic demonstration geometry",
+        "runs": 25,
+        "baseline_contacts": 2.4,
+        "plan_contacts": 1.04,
+        "contact_delta": -1.36,
+        "contact_ci": [
+          -1.673,
+          -1.047
+        ],
+        "baseline_conflicts": 1.24,
+        "plan_conflicts": 2.04,
+        "conflict_delta": 0.8,
+        "dangerous_encounters_delta": -0.56,
+        "baseline_loss": 95.21,
+        "plan_loss": 56.28,
+        "transitions": {
+          "contacts_avoided_to_safe": 1,
+          "contacts_shifted_to_conflict": 34,
+          "newly_induced_conflicts": 0,
+          "newly_induced_contacts": 0,
+          "persistent_contacts": 25,
+          "persistent_conflicts": 17,
+          "conflicts_resolved_to_safe": 13
+        }
+      },
+      {
+        "road_id": "ooty",
+        "road_name": "Ooty Ridge \u00b7 S-bend",
+        "region": "Nilgiri Hills, Tamil Nadu",
+        "source": "Synthetic demonstration geometry",
+        "runs": 25,
+        "baseline_contacts": 1.96,
+        "plan_contacts": 0.64,
+        "contact_delta": -1.32,
+        "contact_ci": [
+          -1.605,
+          -1.035
+        ],
+        "baseline_conflicts": 1.16,
+        "plan_conflicts": 2.32,
+        "conflict_delta": 1.16,
+        "dangerous_encounters_delta": -0.16,
+        "baseline_loss": 83.76,
+        "plan_loss": 48.37,
+        "transitions": {
+          "contacts_avoided_to_safe": 2,
+          "contacts_shifted_to_conflict": 31,
+          "newly_induced_conflicts": 0,
+          "newly_induced_contacts": 0,
+          "persistent_contacts": 16,
+          "persistent_conflicts": 27,
+          "conflicts_resolved_to_safe": 2
+        }
+      },
+      {
+        "road_id": "village",
+        "road_name": "Tamil Nadu \u00b7 Village Crossing",
+        "region": "Rural Tamil Nadu",
+        "source": "Synthetic demonstration geometry",
+        "runs": 25,
+        "baseline_contacts": 1.04,
+        "plan_contacts": 1.0,
+        "contact_delta": -0.04,
+        "contact_ci": [
+          -0.319,
+          0.239
+        ],
+        "baseline_conflicts": 0,
+        "plan_conflicts": 0,
+        "conflict_delta": 0,
+        "dangerous_encounters_delta": -0.04,
+        "baseline_loss": 35.43,
+        "plan_loss": 34.28,
+        "transitions": {
+          "contacts_avoided_to_safe": 7,
+          "contacts_shifted_to_conflict": 0,
+          "newly_induced_conflicts": 0,
+          "newly_induced_contacts": 6,
+          "persistent_contacts": 19,
+          "persistent_conflicts": 0,
+          "conflicts_resolved_to_safe": 0
+        }
+      },
+      {
+        "road_id": "rural",
+        "road_name": "Tamil Nadu \u00b7 Rural Link",
+        "region": "Rural Tamil Nadu",
+        "source": "Synthetic demonstration geometry",
+        "runs": 25,
+        "baseline_contacts": 2.16,
+        "plan_contacts": 1.04,
+        "contact_delta": -1.12,
+        "contact_ci": [
+          -1.395,
+          -0.845
+        ],
+        "baseline_conflicts": 1.32,
+        "plan_conflicts": 2.08,
+        "conflict_delta": 0.76,
+        "dangerous_encounters_delta": -0.36,
+        "baseline_loss": 86.57,
+        "plan_loss": 53.39,
+        "transitions": {
+          "contacts_avoided_to_safe": 4,
+          "contacts_shifted_to_conflict": 26,
+          "newly_induced_conflicts": 1,
+          "newly_induced_contacts": 0,
+          "persistent_contacts": 24,
+          "persistent_conflicts": 25,
+          "conflicts_resolved_to_safe": 6
+        }
+      }
+    ]
   }
 }

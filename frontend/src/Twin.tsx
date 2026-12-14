@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { frameAt, usePlayback } from "./playback";
 import {
   defaultLayers,
+  type Analysis,
   type CameraMode,
   type Layers,
   type Road,
@@ -50,10 +51,11 @@ function laneBand(
   y: number,
   start = 0,
   end = road.length,
+  stepSize = 3,
 ) {
   const vertices: number[] = [],
     indices: number[] = [];
-  const steps = Math.max(1, Math.ceil((end - start) / 3));
+  const steps = Math.max(1, Math.ceil((end - start) / stepSize));
   for (let i = 0; i <= steps; i++) {
     const s = start + ((end - start) * i) / steps;
     for (const offset of [left, right]) {
@@ -75,14 +77,68 @@ function laneBand(
   return geometry;
 }
 
+function riskHeatmapGeometry(road: Road, width: number, analysis?: Analysis) {
+  const profile = analysis?.road_dna?.segment_profile;
+  const vertices: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const steps = Math.max(24, Math.ceil(road.length / 4));
+  const cLow = new THREE.Color("#22c55e");
+  const cMed = new THREE.Color("#f59e0b");
+  const cHigh = new THREE.Color("#ef4444");
+
+  const scoreAt = (s: number) => {
+    if (profile && profile.length > 1) {
+      let best = profile[0];
+      let minDist = Math.abs(s - best.s);
+      for (let i = 1; i < profile.length; i++) {
+        const d = Math.abs(s - profile[i].s);
+        if (d < minDist) {
+          minDist = d;
+          best = profile[i];
+        }
+      }
+      return best.risk_score;
+    }
+    const dist = Math.abs(s - road.focus);
+    return dist < 53 ? 72 : Math.max(12, 48 - dist * 0.25);
+  };
+
+  for (let i = 0; i <= steps; i++) {
+    const s = (road.length * i) / steps;
+    const score = scoreAt(s);
+    const col =
+      score >= 62
+        ? cMed.clone().lerp(cHigh, Math.min(1, (score - 62) / 30))
+        : cLow.clone().lerp(cMed, Math.min(1, Math.max(0, (score - 18) / 44)));
+    for (const offset of [-width / 2 + 0.34, width / 2 - 0.34]) {
+      const p = roadPosition(road, s, offset).position;
+      vertices.push(p.x, p.y + 0.052, p.z);
+      colors.push(col.r, col.g, col.b);
+    }
+    if (i < steps) {
+      const j = i * 2;
+      indices.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function Band({
   geometry,
   color,
   opacity = 1,
+  roughness = 0.84,
 }: {
   geometry: THREE.BufferGeometry;
   color: string;
   opacity?: number;
+  roughness?: number;
 }) {
   return (
     <mesh geometry={geometry} receiveShadow>
@@ -91,7 +147,7 @@ function Band({
         color={color}
         transparent={opacity < 1}
         opacity={opacity}
-        roughness={0.84}
+        roughness={roughness}
         depthWrite={opacity > 0.5}
       />
     </mesh>
@@ -143,21 +199,22 @@ function Ground({
   contours,
 }: {
   road: Road;
-  quality: "low" | "high";
+  quality: "low" | "medium" | "high";
   weather: Weather;
   contours: boolean;
 }) {
   const data = useMemo(() => {
     const extent = Math.min(5000, Math.max(440, road.length * 0.72));
+    const segs = quality === "high" ? 115 : quality === "medium" ? 85 : 64;
     const geometry = new THREE.PlaneGeometry(
       extent * 2,
       extent * 2,
-      quality === "high" ? 115 : 67,
-      quality === "high" ? 115 : 67,
+      segs,
+      segs,
     ).rotateX(-Math.PI / 2);
     const position = geometry.getAttribute("position"),
       colors = [];
-    const palette = ["#314834", "#3e5234", "#53623a", "#657044", "#777750"].map(
+    const palette = ["#2d4431", "#3b5034", "#4f5e39", "#626d43", "#74754e"].map(
       (c) => new THREE.Color(c),
     );
     for (let i = 0; i < position.count; i++) {
@@ -179,7 +236,7 @@ function Ground({
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
     const normals = geometry.getAttribute("normal");
-    const stone = new THREE.Color("#817760");
+    const stone = new THREE.Color("#7f755f");
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i),
         z = position.getZ(i);
@@ -206,14 +263,15 @@ function Ground({
         color: string;
       }[] = [];
     const focus = roadPosition(road, road.focus).position;
-    for (let i = 0; i < (quality === "high" ? 950 : 450); i++) {
+    const treeCount = quality === "high" ? 900 : quality === "medium" ? 600 : 380;
+    for (let i = 0; i < treeCount; i++) {
       const x = (rng() - 0.5) * Math.min(extent * 1.14, 650) + focus.x * 0.45,
         z = (rng() - 0.5) * Math.min(extent * 1.08, 610) + focus.z * 0.45;
       if (
         road.segments.some(
           (point) =>
             (x - point.x) ** 2 + (z - point.z) ** 2 <
-            (road.width || 6) ** 2 * 1.15,
+            (road.width || 6) ** 2 * 1.25,
         )
       )
         continue;
@@ -302,7 +360,13 @@ function Ground({
             contours ? "survey-terrain" : "terrain"
           }
           vertexColors
-          color={weather === "rain" ? "#9faab0" : "#dae3d9"}
+          color={
+            weather === "night"
+              ? "#5e6d7a"
+              : weather === "rain"
+                ? "#9faab0"
+                : "#dae3d9"
+          }
           roughness={0.99}
         />
       </mesh>
@@ -315,7 +379,7 @@ function Ground({
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial roughness={0.94} flatShading />
       </instancedMesh>
-      {quality === "high" && (
+      {quality !== "low" && (
         <instancedMesh
           ref={understory}
           args={[undefined, undefined, data.trees.length]}
@@ -336,62 +400,148 @@ function Ground({
   );
 }
 
+function ObservationPulses({
+  road,
+  networkCenter,
+  sensorRange,
+  width,
+  simulation,
+}: {
+  road: Road;
+  networkCenter: number;
+  sensorRange: number;
+  width: number;
+  simulation?: Simulation;
+}) {
+  const pulseA = useRef<THREE.Mesh>(null);
+  const pulseB = useRef<THREE.Mesh>(null);
+  const endpoints = useMemo(() => {
+    return [-1, 1].map((n) => {
+      const p = roadPosition(
+        road,
+        networkCenter + n * Math.min(sensorRange * 0.65, 60),
+        n * (width / 2 + 2),
+      ).position;
+      return new THREE.Vector3(p.x, p.y + 4, p.z);
+    });
+  }, [road, networkCenter, sensorRange, width]);
+
+  useFrame(() => {
+    const t = usePlayback.getState().time;
+    const frame = frameAt(simulation, t);
+    const active = frame && frame.tracks > 0 && frame.status !== "OFFLINE";
+    const color = frame?.status === "CONFLICT" ? "#ff5b66" : "#4ee2ff";
+    if (pulseA.current) {
+      pulseA.current.visible = Boolean(active);
+      if (active) {
+        const u = (t * 0.9) % 1;
+        pulseA.current.position.lerpVectors(endpoints[0], endpoints[1], u);
+        (pulseA.current.material as THREE.MeshBasicMaterial).color.set(color);
+      }
+    }
+    if (pulseB.current) {
+      pulseB.current.visible = Boolean(active);
+      if (active) {
+        const u = (t * 0.9 + 0.5) % 1;
+        pulseB.current.position.lerpVectors(endpoints[1], endpoints[0], u);
+        (pulseB.current.material as THREE.MeshBasicMaterial).color.set(color);
+      }
+    }
+  });
+
+  return (
+    <>
+      <mesh ref={pulseA}>
+        <sphereGeometry args={[0.62, 10, 8]} />
+        <meshBasicMaterial color="#4ee2ff" />
+      </mesh>
+      <mesh ref={pulseB}>
+        <sphereGeometry args={[0.62, 10, 8]} />
+        <meshBasicMaterial color="#4ee2ff" />
+      </mesh>
+    </>
+  );
+}
+
 function RoadMesh({
   road,
   weather,
   layers,
   simulation,
+  analysis,
   sensorRange,
 }: {
   road: Road;
   weather: Weather;
   layers: Layers;
   simulation?: Simulation;
+  analysis?: Analysis;
   sensorRange: number;
 }) {
   const width = road.width || 6.2;
+  const used = simulation?.interventions || [];
+  const hasMarkers = used.some((item) => item.id === "markers");
+  const hasMarkings = used.some((item) => item.id === "markings");
+  const hasVisibility = used.some((item) => item.id === "visibility");
+
   const model = useMemo(() => {
     const stripes: THREE.BufferGeometry[] = [];
     for (let s = 0; s < road.length; s += 10)
       stripes.push(
-        laneBand(road, -0.075, 0.075, 0.07, s, Math.min(s + 4.1, road.length)),
+        laneBand(road, -0.08, 0.08, 0.072, s, Math.min(s + 4.1, road.length)),
       );
-    const near = Math.max(0, road.focus - 53),
-      far = Math.min(road.length, road.focus + 53);
+
+    // Guardrail lines along sharp curvature segments
+    const guardrails: [number, number, number][][] = [];
+    const chevronPos: { pos: THREE.Vector3; angle: number }[] = [];
+    const studs: THREE.Vector3[] = [];
+    for (let s = 8; s < road.length - 8; s += 14) {
+      const p = roadPosition(road, s, 0);
+      studs.push(new THREE.Vector3(p.position.x, p.position.y + 0.085, p.position.z));
+    }
+    const sharpSegments = road.segments.filter((seg) => Math.abs(seg.curvature) > 0.011);
+    if (sharpSegments.length > 1) {
+      for (const side of [-1, 1]) {
+        const pts: [number, number, number][] = [];
+        let lastS = -999;
+        for (const seg of sharpSegments) {
+          if (seg.s - lastS > 28 && pts.length > 1) {
+            guardrails.push([...pts]);
+            pts.length = 0;
+          }
+          const here = roadPosition(road, seg.s, side * (width / 2 + 0.78));
+          pts.push([here.position.x, here.position.y + 0.68, here.position.z]);
+          lastS = seg.s;
+        }
+        if (pts.length > 1) guardrails.push(pts);
+      }
+      for (let i = 0; i < sharpSegments.length; i += Math.max(4, Math.floor(sharpSegments.length / 4))) {
+        const seg = sharpSegments[i];
+        const side = seg.curvature >= 0 ? -1 : 1;
+        const pos = roadPosition(road, seg.s, side * (width / 2 + 1.25));
+        chevronPos.push({ pos: pos.position, angle: pos.angle });
+      }
+    }
+
+    const edgeW = hasMarkings ? 0.16 : 0.09;
     return {
-      bed: laneBand(road, -width / 2 - 1, width / 2 + 1, 0.005),
+      bed: laneBand(road, -width / 2 - 1.1, width / 2 + 1.1, 0.005),
       asphalt: laneBand(road, -width / 2, width / 2, 0.035),
       edges: [
-        laneBand(road, -width / 2 + 0.22, -width / 2 + 0.31, 0.06),
-        laneBand(road, width / 2 - 0.31, width / 2 - 0.22, 0.06),
+        laneBand(road, -width / 2 + 0.2, -width / 2 + 0.2 + edgeW, 0.062),
+        laneBand(road, width / 2 - 0.2 - edgeW, width / 2 - 0.2, 0.062),
       ],
       stripes,
-      risk: laneBand(
-        road,
-        -width / 2 + 0.35,
-        width / 2 - 0.35,
-        0.055,
-        near,
-        far,
-      ),
-      markings: [-1, 1].map((side) =>
-        road.segments
-          .filter((p) => Math.abs(p.s - road.focus) < 105)
-          .map((p) => {
-            const here = roadPosition(
-              road,
-              p.s,
-              side * (width / 2 + 0.77),
-            ).position;
-            return [here.x, here.y + 0.66, here.z] as [number, number, number];
-          }),
-      ),
+      heatmap: riskHeatmapGeometry(road, width, analysis),
+      guardrails,
+      chevronPos,
+      studs,
       crossing: Array.from({ length: 8 }, (_, i) =>
         laneBand(
           road,
           -width / 2 + 0.28,
           width / 2 - 0.28,
-          0.065,
+          0.068,
           Math.max(0, road.focus - 5 + i * 1.15),
           Math.min(road.length, road.focus - 4.55 + i * 1.15),
         ),
@@ -399,45 +549,90 @@ function RoadMesh({
       paths: [-1, 1].map((n) =>
         road.segments.map((p) => {
           const at = roadPosition(road, p.s, n * width * 0.23).position;
-          return [at.x, at.y + 0.18, at.z] as [number, number, number];
+          return [at.x, at.y + 0.19, at.z] as [number, number, number];
         }),
       ),
     };
-  }, [road, width]);
-  const used = simulation?.interventions || [];
+  }, [road, width, analysis, hasMarkings]);
+
   const station = used.find((item) =>
     ["ghost", "blind-warning"].includes(item.id),
   );
   const networkCenter = station?.at ?? road.focus;
+  const isWet = weather === "rain" || weather === "slippery";
+
   return (
     <>
-      <Band geometry={model.bed} color="#827964" />
+      <Band geometry={model.bed} color="#7c735f" />
       <mesh geometry={model.asphalt} receiveShadow>
         <meshStandardMaterial
           side={THREE.DoubleSide}
-          color={weather === "rain" ? "#272e36" : "#393e40"}
-          roughness={weather === "rain" ? 0.28 : 0.87}
+          color={
+            weather === "rain"
+              ? "#222931"
+              : weather === "slippery"
+                ? "#2a353c"
+                : "#363b3e"
+          }
+          roughness={isWet ? 0.24 : 0.86}
+          metalness={isWet ? 0.22 : 0.04}
         />
       </mesh>
       {layers.risk && (
-        <Band geometry={model.risk} color="#fa9c57" opacity={0.47} />
+        <mesh geometry={model.heatmap} receiveShadow>
+          <meshStandardMaterial
+            vertexColors
+            transparent
+            opacity={0.44}
+            roughness={0.7}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       )}
       {model.edges.map((g, i) => (
-        <Band key={i} geometry={g} color="#d7e4d7" />
+        <Band key={i} geometry={g} color={hasMarkings ? "#f4fff5" : "#d7e4d7"} />
       ))}
       {model.stripes.map((g, i) => (
-        <Band key={i} geometry={g} color="#eee0a3" />
+        <Band key={i} geometry={g} color="#f0df94" />
+      ))}
+      {model.studs.map((pt, i) => (
+        <mesh key={"stud-" + i} position={pt}>
+          <boxGeometry args={[0.16, 0.04, 0.2]} />
+          <meshStandardMaterial
+            color={hasMarkers ? "#fff1a6" : "#b9b392"}
+            emissive={hasMarkers ? "#ffb84d" : "#444"}
+            emissiveIntensity={hasMarkers || weather === "night" ? 1.4 : 0.15}
+          />
+        </mesh>
       ))}
       {road.crossing &&
         model.crossing.map((g, i) => (
           <Band key={i} geometry={g} color="#e7edec" />
         ))}
-      {road.occluders.length > 0 &&
-        model.markings
-          .filter((line) => line.length > 1)
-          .map((line, i) => (
-            <Line key={i} points={line} color="#aeb7b6" lineWidth={2.6} />
-          ))}
+      {model.guardrails.map((line, i) => (
+        <Line key={"gr-" + i} points={line} color="#b4bec2" lineWidth={2.8} />
+      ))}
+      {model.chevronPos.map((ch, i) => (
+        <group
+          key={"chev-" + i}
+          position={ch.pos}
+          rotation={[0, ch.angle, 0]}
+        >
+          <mesh position={[0, 0.9, 0]}>
+            <cylinderGeometry args={[0.05, 0.06, 1.8, 6]} />
+            <meshStandardMaterial color="#8d99a6" metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 1.85, 0]}>
+            <boxGeometry args={[0.65, 0.5, 0.06]} />
+            <meshStandardMaterial
+              color="#f59e0b"
+              emissive="#b45309"
+              emissiveIntensity={weather === "night" ? 0.8 : 0.2}
+            />
+          </mesh>
+        </group>
+      ))}
       {layers.trajectories &&
         model.paths.map((line, i) => (
           <Line
@@ -454,14 +649,14 @@ function RoadMesh({
         road.occluders.map(([x, z, r], i) => (
           <mesh
             key={i}
-            position={[x, terrainHeight(x, z, road) + 0.1, z]}
+            position={[x, terrainHeight(x, z, road) + 0.15, z]}
             rotation={[-Math.PI / 2, 0, 0]}
           >
-            <circleGeometry args={[r, 36]} />
+            <circleGeometry args={[r * (hasVisibility ? 0.72 : 1), 36]} />
             <meshBasicMaterial
               color="#f3646d"
               transparent
-              opacity={0.26}
+              opacity={0.25}
               depthWrite={false}
             />
           </mesh>
@@ -483,7 +678,7 @@ function RoadMesh({
                 color="#d9ee9e"
                 side={THREE.DoubleSide}
                 transparent
-                opacity={0.24}
+                opacity={0.22}
                 depthWrite={false}
               />
             </mesh>
@@ -491,23 +686,48 @@ function RoadMesh({
         })}
       {layers.interventions &&
         used.map((item) => {
+          if (item.id === "rumble" || item.id === "calming") {
+            return [-2.4, -0.8, 0.8, 2.4].map((offsetS, j) => {
+              const p = roadPosition(road, Math.max(0, item.at + offsetS), 0);
+              return (
+                <mesh
+                  key={`${item.id}-${j}`}
+                  position={[p.position.x, p.position.y + 0.08, p.position.z]}
+                  rotation={[0, p.angle, 0]}
+                >
+                  <boxGeometry
+                    args={[width * 0.88, item.id === "calming" ? 0.14 : 0.06, 0.38]}
+                  />
+                  <meshStandardMaterial
+                    color={item.id === "calming" ? "#ef4444" : "#f59e0b"}
+                    emissive={item.id === "calming" ? "#7f1d1d" : "#92400e"}
+                    emissiveIntensity={0.35}
+                  />
+                </mesh>
+              );
+            });
+          }
           const { position, angle } = roadPosition(
             road,
             item.at,
             width / 2 + 1.55,
           );
+          const isDynamic = item.id === "dynamic";
+          const isWarning = item.id === "curve-warning" || item.id === "speed-limit";
           return (
             <group key={item.id} position={position} rotation={[0, angle, 0]}>
-              <mesh position={[0, 1.3, 0]}>
-                <cylinderGeometry args={[0.1, 0.13, 2.6, 8]} />
+              <mesh position={[0, 1.4, 0]}>
+                <cylinderGeometry args={[0.1, 0.13, 2.8, 8]} />
                 <meshStandardMaterial color="#b1bbc3" metalness={0.55} />
               </mesh>
-              <mesh position={[0, 2.8, 0]}>
-                <boxGeometry args={[1.5, 1.06, 0.26]} />
+              <mesh position={[0, 2.9, 0]}>
+                <boxGeometry
+                  args={isDynamic ? [1.9, 1.15, 0.28] : [1.35, 1.0, 0.2]}
+                />
                 <meshStandardMaterial
-                  color="#44bfdc"
-                  emissive="#1f99b8"
-                  emissiveIntensity={0.4}
+                  color={isDynamic ? "#1e293b" : isWarning ? "#f59e0b" : "#38bdf8"}
+                  emissive={isDynamic ? "#f59e0b" : isWarning ? "#b45309" : "#0ea5e9"}
+                  emissiveIntensity={isDynamic ? 0.75 : 0.35}
                 />
               </mesh>
             </group>
@@ -524,11 +744,11 @@ function RoadMesh({
           );
           return (
             <group key={direction} position={position}>
-              <mesh position={[0, 2, 0]}>
-                <cylinderGeometry args={[0.12, 0.16, 4, 8]} />
+              <mesh position={[0, 2.1, 0]}>
+                <cylinderGeometry args={[0.12, 0.16, 4.2, 8]} />
                 <meshStandardMaterial color="#90a9ba" metalness={0.5} />
               </mesh>
-              <mesh position={[0, 4, 0]}>
+              <mesh position={[0, 4.2, 0]}>
                 <sphereGeometry args={[0.42, 12, 8]} />
                 <meshBasicMaterial color="#57d6f2" />
               </mesh>
@@ -550,21 +770,30 @@ function RoadMesh({
           );
         })}
       {layers.communications && station && (
-        <Line
-          points={[-1, 1].map((n) => {
-            const p = roadPosition(
-              road,
-              networkCenter + n * Math.min(sensorRange * 0.65, 60),
-              n * (width / 2 + 2),
-            ).position;
-            return [p.x, p.y + 4, p.z] as [number, number, number];
-          })}
-          color="#57dafa"
-          lineWidth={2}
-          dashed
-          dashSize={5}
-          gapSize={3}
-        />
+        <>
+          <Line
+            points={[-1, 1].map((n) => {
+              const p = roadPosition(
+                road,
+                networkCenter + n * Math.min(sensorRange * 0.65, 60),
+                n * (width / 2 + 2),
+              ).position;
+              return [p.x, p.y + 4, p.z] as [number, number, number];
+            })}
+            color="#57dafa"
+            lineWidth={2.2}
+            dashed
+            dashSize={5}
+            gapSize={3}
+          />
+          <ObservationPulses
+            road={road}
+            networkCenter={networkCenter}
+            sensorRange={sensorRange}
+            width={width}
+            simulation={simulation}
+          />
+        </>
       )}
     </>
   );
@@ -575,15 +804,23 @@ function VehicleModel({
   road,
   simulation,
   stopping,
+  inspected,
+  weather,
+  onInspect,
 }: {
   vehicle: Vehicle;
   road: Road;
   simulation?: Simulation;
   stopping: boolean;
+  inspected: boolean;
+  weather: Weather;
+  onInspect?: (id: string) => void;
 }) {
   const group = useRef<THREE.Group>(null);
   const envelope = useRef<THREE.Mesh>(null);
+  const reactEnvelope = useRef<THREE.Mesh>(null);
   const braking = useRef<THREE.MeshStandardMaterial>(null);
+
   useFrame(() => {
     if (!group.current) return;
     const state = frameAt(
@@ -597,94 +834,235 @@ function VehicleModel({
     group.current.rotation.y =
       p.angle + (vehicle.direction === -1 ? Math.PI : 0);
     if (braking.current)
-      braking.current.emissiveIntensity = state.brake ? 2.5 : 0.1;
+      braking.current.emissiveIntensity = state.brake ? 3.2 : 0.15;
     if (envelope.current) {
-      const distance = state.stop;
+      const distance = Math.max(0.5, state.stop);
       envelope.current.position.z = distance / 2 + 2;
       envelope.current.scale.z = distance;
     }
+    if (reactEnvelope.current) {
+      const reactD = Math.max(0.3, state.react ?? state.v * 1.25);
+      reactEnvelope.current.position.z = reactD / 2 + 1.5;
+      reactEnvelope.current.scale.z = reactD;
+    }
   });
-  const heavy = ["truck", "bus"].includes(vehicle.kind);
-  const compact = ["scooter", "motorcycle", "bicycle"].includes(vehicle.kind);
+
+  const kind = vehicle.kind;
+  const heavy = kind === "truck" || kind === "bus";
+  const twoWheeler = kind === "motorcycle" || kind === "scooter" || kind === "bicycle";
+  const rickshaw = kind === "auto-rickshaw";
   const length =
-    vehicle.kind === "bus"
+    kind === "bus"
       ? 10.5
-      : vehicle.kind === "truck"
+      : kind === "truck"
         ? 8.3
-        : compact
-          ? 2.1
-          : 4.35;
-  const width = heavy ? 2.5 : compact ? 0.72 : 1.81;
-  const bodyHeight = heavy ? 2.4 : compact ? 0.58 : 0.68;
+        : rickshaw
+          ? 2.7
+          : twoWheeler
+            ? 2.0
+            : 4.35;
+  const width = heavy ? 2.5 : rickshaw ? 1.35 : twoWheeler ? 0.7 : 1.81;
+  const showBeam = weather === "night" || weather === "fog" || weather === "rain";
+
   return (
-    <group ref={group}>
-      <mesh position={[0, bodyHeight / 2 + 0.38, 0]} castShadow>
-        <boxGeometry args={[width, bodyHeight, length]} />
-        <meshStandardMaterial
-          color={vehicle.color}
-          metalness={0.43}
-          roughness={0.46}
-        />
-      </mesh>
-      <mesh position={[0, bodyHeight + 0.47, heavy ? length * 0.31 : -0.1]}>
-        <boxGeometry
-          args={[
-            width * 0.81,
-            compact ? 0.18 : 0.46,
-            length * (heavy ? 0.19 : 0.48),
-          ]}
-        />
-        <meshStandardMaterial
-          color="#192b38"
-          metalness={0.2}
-          roughness={0.37}
-        />
-      </mesh>
-      {[-1, 1].map((side) =>
-        [-1, 1].map((axle) => (
-          <mesh
-            key={side + ":" + axle}
-            position={[side * width * 0.47, 0.32, axle * length * 0.32]}
-            rotation={[0, 0, Math.PI / 2]}
-          >
-            <cylinderGeometry
-              args={[
-                heavy ? 0.46 : 0.3,
-                heavy ? 0.46 : 0.3,
-                compact ? 0.08 : 0.24,
-                10,
-              ]}
-            />
-            <meshStandardMaterial color="#152026" />
-          </mesh>
-        )),
+    <group
+      ref={group}
+      onClick={(e) => {
+        e.stopPropagation();
+        onInspect?.(vehicle.id);
+      }}
+    >
+      {inspected && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]}>
+          <ringGeometry args={[Math.max(width, 1.5) * 0.9, Math.max(width, 1.5) * 1.15, 28]} />
+          <meshBasicMaterial color="#4ee2ff" side={THREE.DoubleSide} />
+        </mesh>
       )}
-      <mesh position={[0, 0.57, length / 2 + 0.013]}>
-        <boxGeometry args={[width * 0.82, 0.13, 0.04]} />
+
+      {kind === "truck" && (
+        <>
+          <mesh position={[0, 1.65, -length * 0.12]} castShadow>
+            <boxGeometry args={[width, 2.2, length * 0.68]} />
+            <meshStandardMaterial color={vehicle.color} metalness={0.3} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 1.4, length * 0.34]} castShadow>
+            <boxGeometry args={[width * 0.92, 1.8, length * 0.25]} />
+            <meshStandardMaterial color="#e5edf4" metalness={0.45} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 1.68, length * 0.455]}>
+            <boxGeometry args={[width * 0.82, 0.65, 0.08]} />
+            <meshStandardMaterial color="#162836" roughness={0.2} metalness={0.5} />
+          </mesh>
+        </>
+      )}
+
+      {kind === "bus" && (
+        <>
+          <mesh position={[0, 1.65, 0]} castShadow>
+            <boxGeometry args={[width, 2.45, length]} />
+            <meshStandardMaterial color={vehicle.color} metalness={0.35} roughness={0.42} />
+          </mesh>
+          <mesh position={[0, 2.05, 0.05]}>
+            <boxGeometry args={[width + 0.04, 0.72, length * 0.9]} />
+            <meshStandardMaterial color="#152635" roughness={0.18} metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 2.95, 0]}>
+            <boxGeometry args={[width * 0.6, 0.22, length * 0.45]} />
+            <meshStandardMaterial color="#d2dbe3" roughness={0.6} />
+          </mesh>
+        </>
+      )}
+
+      {kind === "car" && (
+        <>
+          <mesh position={[0, 0.68, 0]} castShadow>
+            <boxGeometry args={[width, 0.64, length]} />
+            <meshStandardMaterial color={vehicle.color} metalness={0.52} roughness={0.34} />
+          </mesh>
+          <mesh position={[0, 1.2, -0.15]} castShadow>
+            <boxGeometry args={[width * 0.82, 0.52, length * 0.52]} />
+            <meshStandardMaterial color="#192b38" metalness={0.25} roughness={0.22} />
+          </mesh>
+        </>
+      )}
+
+      {rickshaw && (
+        <>
+          <mesh position={[0, 0.62, -0.15]} castShadow>
+            <boxGeometry args={[width, 0.62, length * 0.74]} />
+            <meshStandardMaterial color="#f5c518" metalness={0.3} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 1.32, -0.08]} castShadow>
+            <boxGeometry args={[width * 0.94, 0.78, length * 0.68]} />
+            <meshStandardMaterial color="#1d2b36" roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.9, length * 0.34]} rotation={[-0.25, 0, 0]}>
+            <boxGeometry args={[width * 0.65, 0.7, 0.4]} />
+            <meshStandardMaterial color={vehicle.color} metalness={0.35} roughness={0.4} />
+          </mesh>
+        </>
+      )}
+
+      {twoWheeler && (
+        <>
+          <mesh position={[0, 0.56, 0]} castShadow>
+            <boxGeometry args={[0.38, 0.48, length * 0.76]} />
+            <meshStandardMaterial color={vehicle.color} metalness={0.48} roughness={0.38} />
+          </mesh>
+          <mesh position={[0, 1.18, -0.12]} castShadow>
+            <capsuleGeometry args={[0.18, 0.48, 4, 8]} />
+            <meshStandardMaterial color="#273847" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 1.62, -0.02]}>
+            <sphereGeometry args={[0.17, 10, 8]} />
+            <meshStandardMaterial color="#f2f6fa" roughness={0.3} metalness={0.2} />
+          </mesh>
+        </>
+      )}
+
+      {/* Wheels */}
+      {twoWheeler
+        ? [-0.68, 0.68].map((zOff, i) => (
+            <mesh
+              key={"tw-" + i}
+              position={[0, 0.3, zOff]}
+              rotation={[0, 0, Math.PI / 2]}
+            >
+              <cylinderGeometry args={[0.3, 0.3, 0.1, 12]} />
+              <meshStandardMaterial color="#152026" />
+            </mesh>
+          ))
+        : rickshaw
+          ? [
+              [0, 0.28, length * 0.38],
+              [-width * 0.46, 0.28, -length * 0.32],
+              [width * 0.46, 0.28, -length * 0.32],
+            ].map(([wx, wy, wz], i) => (
+              <mesh
+                key={"rk-" + i}
+                position={[wx, wy, wz]}
+                rotation={[0, 0, Math.PI / 2]}
+              >
+                <cylinderGeometry args={[0.28, 0.28, 0.16, 10]} />
+                <meshStandardMaterial color="#152026" />
+              </mesh>
+            ))
+          : [-1, 1].map((side) =>
+              (kind === "truck" ? [-0.36, -0.05, 0.35] : [-0.32, 0.32]).map((axle) => (
+                <mesh
+                  key={side + ":" + axle}
+                  position={[side * width * 0.47, 0.34, axle * length]}
+                  rotation={[0, 0, Math.PI / 2]}
+                >
+                  <cylinderGeometry
+                    args={[heavy ? 0.46 : 0.31, heavy ? 0.46 : 0.31, 0.24, 10]}
+                  />
+                  <meshStandardMaterial color="#152026" />
+                </mesh>
+              )),
+            )}
+
+      {/* Headlights */}
+      <mesh position={[0, 0.58, length / 2 + 0.02]}>
+        <boxGeometry args={[width * 0.82, 0.14, 0.04]} />
         <meshStandardMaterial
-          color="#fff5d1"
-          emissive="#ffdf9b"
-          emissiveIntensity={0.55}
+          color="#fff7d6"
+          emissive="#ffe29a"
+          emissiveIntensity={showBeam ? 2.2 : 0.65}
         />
       </mesh>
-      <mesh position={[0, 0.55, -length / 2 - 0.025]}>
+
+      {/* Headlight beam cone in night / fog / rain */}
+      {showBeam && (
+        <mesh
+          position={[0, 0.52, length / 2 + 7.5]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <coneGeometry args={[width * 1.45, 15, 12, 1, true]} />
+          <meshBasicMaterial
+            color="#fff2bd"
+            transparent
+            opacity={weather === "night" ? 0.16 : 0.08}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
+      {/* Brake / Taillights */}
+      <mesh position={[0, 0.56, -length / 2 - 0.025]}>
         <boxGeometry args={[width * 0.8, 0.16, 0.045]} />
         <meshStandardMaterial
           ref={braking}
           color="#d43e37"
-          emissive="#ff4937"
+          emissive="#ff4136"
         />
       </mesh>
-      {stopping && (
-        <mesh ref={envelope} position={[0, 0.12, 2]}>
-          <boxGeometry args={[width + 0.6, 0.04, 1]} />
-          <meshBasicMaterial
-            color="#65d5f0"
-            opacity={0.25}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
+
+      {/* Stopping & reaction distance overlays */}
+      {(stopping || inspected) && (
+        <>
+          <mesh ref={envelope} position={[0, 0.11, 2]}>
+            <boxGeometry args={[width + 0.6, 0.04, 1]} />
+            <meshBasicMaterial
+              color={inspected ? "#44d9f8" : "#65d5f0"}
+              opacity={inspected ? 0.38 : 0.23}
+              transparent
+              depthWrite={false}
+            />
+          </mesh>
+          {inspected && (
+            <mesh ref={reactEnvelope} position={[0, 0.14, 1.5]}>
+              <boxGeometry args={[width + 0.3, 0.05, 1]} />
+              <meshBasicMaterial
+                color="#f59e0b"
+                opacity={0.42}
+                transparent
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+        </>
       )}
     </group>
   );
@@ -695,35 +1073,64 @@ function Camera({
   simulation,
   mode,
   selected,
+  focusChainage,
+  onFpsAdapt,
 }: {
   road: Road;
   simulation?: Simulation;
   mode: CameraMode;
   selected?: string;
+  focusChainage?: number | null;
+  onFpsAdapt?: () => void;
 }) {
   const camera = useThree((state) => state.camera);
   const orient = useMemo(() => new THREE.Vector3(), []);
   const desired = useMemo(() => new THREE.Vector3(), []);
   const target = useMemo(() => new THREE.Vector3(), []);
   const initial = useRef(true);
+  const slowFrames = useRef(0);
+
   useEffect(() => {
     initial.current = true;
   }, [mode, road]);
+
   useFrame((_, dt) => {
+    if (onFpsAdapt && dt > 0.055) {
+      slowFrames.current += 1;
+      if (slowFrames.current > 24) {
+        slowFrames.current = 0;
+        onFpsAdapt();
+      }
+    } else {
+      slowFrames.current = Math.max(0, slowFrames.current - 1);
+    }
+
     if (mode === "Free camera") return;
-    const focus = roadPosition(road, road.focus).position;
+    const anchorS = focusChainage ?? road.focus;
+    const focus = roadPosition(road, anchorS).position;
     const viewScale = THREE.MathUtils.clamp(road.length / 600, 0.65, 6);
     target.copy(focus);
-    if (mode === "Bird’s-eye") {
-      desired.copy(focus).add(new THREE.Vector3(-1, 330 * viewScale, 8));
+    if (mode === "Bird’s-eye" || mode === "Satellite overhead") {
+      const alt = mode === "Satellite overhead" ? 410 * viewScale : 320 * viewScale;
+      desired.copy(focus).add(new THREE.Vector3(0, alt, 4));
+    } else if (mode === "Drone") {
+      const t = usePlayback.getState().time;
+      const theta = t * 0.18 + 0.7;
+      desired.copy(focus).add(
+        new THREE.Vector3(
+          Math.cos(theta) * 95 * viewScale,
+          56 * viewScale,
+          Math.sin(theta) * 95 * viewScale,
+        ),
+      );
     } else if (mode === "Survey flyover") {
       const progress = THREE.MathUtils.smoothstep(
         usePlayback.getState().time / 30,
         0,
         1,
       );
-      const start = Math.max(0, road.focus - 160);
-      const end = Math.min(road.length, road.focus + 140);
+      const start = Math.max(0, anchorS - 160);
+      const end = Math.min(road.length, anchorS + 140);
       const chainage = THREE.MathUtils.lerp(start, end, progress);
       const position = roadPosition(road, chainage, -34).position;
       desired
@@ -742,7 +1149,7 @@ function Camera({
     } else if (mode === "Roadside sensor") {
       const here = roadPosition(
         road,
-        road.focus - 47,
+        anchorS - 47,
         road.width || 6,
       ).position;
       desired.copy(here).add(new THREE.Vector3(0, 10, 0));
@@ -789,10 +1196,11 @@ function Camera({
     camera.lookAt(orient);
     camera.updateMatrixWorld();
   }, -1);
+
   return mode === "Free camera" ? (
     <OrbitControls
       makeDefault
-      target={roadPosition(road, road.focus).position}
+      target={roadPosition(road, focusChainage ?? road.focus).position}
       maxPolarAngle={Math.PI * 0.49}
     />
   ) : null;
@@ -800,12 +1208,14 @@ function Camera({
 
 function SurveyPin({
   road,
+  chainage,
   label,
 }: {
   road: Road;
+  chainage: number;
   label: RefObject<HTMLDivElement | null>;
 }) {
-  const at = useMemo(() => roadPosition(road, road.focus).position, [road]);
+  const at = useMemo(() => roadPosition(road, chainage).position, [road, chainage]);
   const projected = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ camera, size }) => {
@@ -892,7 +1302,7 @@ function Rain({ road }: { road: Road }) {
   const data = useMemo(() => {
     const rng = random(258);
     const points: number[] = [];
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < 240; i++) {
       const x = (rng() - 0.5) * 280,
         y = rng() * 105,
         z = (rng() - 0.5) * 280;
@@ -967,10 +1377,14 @@ function FallbackMap({
   road,
   simulation,
   layers,
+  inspectedVehicle,
+  onInspectVehicle,
 }: {
   road: Road;
   simulation?: Simulation;
   layers: Layers;
+  inspectedVehicle?: string;
+  onInspectVehicle?: (id: string) => void;
 }) {
   const time = usePlayback((state) => state.time);
   const frame = frameAt(simulation, time);
@@ -1065,19 +1479,37 @@ function FallbackMap({
       {frame?.vehicles
         .filter((v) => !v.exited)
         .map((v) => {
+          const veh = simulation?.vehicles.find((item) => item.id === v.id);
           const p = roadPosition(road, v.s, v.l).position;
+          const dir = veh?.direction ?? 1;
+          const ahead = roadPosition(road, v.s + dir * Math.min(24, v.stop), v.l).position;
+          const selected = inspectedVehicle === v.id;
           return (
-            <circle
+            <g
               key={v.id}
-              r="3.5"
-              cx={p.x}
-              cy={p.z}
-              fill={
-                simulation?.vehicles.find((item) => item.id === v.id)?.color
-              }
-              stroke="#111820"
-              strokeWidth=".7"
-            />
+              style={{ cursor: "pointer" }}
+              onClick={() => onInspectVehicle?.(v.id)}
+            >
+              {(layers.stopping || selected) && (
+                <line
+                  x1={p.x}
+                  y1={p.z}
+                  x2={ahead.x}
+                  y2={ahead.z}
+                  stroke={v.brake ? "#ff5b66" : "#4ee2ff"}
+                  strokeWidth={selected ? "2.4" : "1.4"}
+                  strokeOpacity="0.7"
+                />
+              )}
+              <circle
+                r={selected ? "5.2" : "3.8"}
+                cx={p.x}
+                cy={p.z}
+                fill={veh?.color}
+                stroke={selected ? "#4ee2ff" : "#111820"}
+                strokeWidth={selected ? "1.6" : ".7"}
+              />
+            </g>
           );
         })}
     </svg>
@@ -1100,27 +1532,43 @@ class TwinBoundary extends Component<
 export default function Twin({
   road,
   simulation,
+  analysis,
   mode = "Cinematic",
   layers = defaultLayers,
   quality = "high",
   is2D = false,
   selected,
+  inspectedVehicle,
+  onInspectVehicle,
+  focusChainage,
   obstacle = false,
   sensorRange = 95,
 }: {
   road: Road;
   simulation?: Simulation;
+  analysis?: Analysis;
   mode?: CameraMode;
   layers?: Layers;
-  quality?: "low" | "high";
+  quality?: "low" | "medium" | "high" | "auto";
   is2D?: boolean;
   selected?: string;
+  inspectedVehicle?: string;
+  onInspectVehicle?: (id: string) => void;
+  focusChainage?: number | null;
   obstacle?: boolean;
   sensorRange?: number;
 }) {
   const pin = useRef<HTMLDivElement>(null);
+  const [effectiveQuality, setEffectiveQuality] = useState<"low" | "medium" | "high">(
+    quality === "auto" ? "high" : quality,
+  );
+  useEffect(() => {
+    if (quality !== "auto") setEffectiveQuality(quality);
+  }, [quality]);
+
+  const anchorS = focusChainage ?? road.focus;
   const annotate =
-    layers.risk && (mode === "Cinematic" || mode === "Survey flyover");
+    layers.risk && (mode === "Cinematic" || mode === "Survey flyover" || focusChainage != null);
   const [available] = useState(() => {
     try {
       return Boolean(document.createElement("canvas").getContext("webgl2"));
@@ -1129,7 +1577,13 @@ export default function Twin({
     }
   });
   const fallback = (
-    <FallbackMap road={road} simulation={simulation} layers={layers} />
+    <FallbackMap
+      road={road}
+      simulation={simulation}
+      layers={layers}
+      inspectedVehicle={inspectedVehicle}
+      onInspectVehicle={onInspectVehicle}
+    />
   );
   if (is2D || !available) return fallback;
   const weather = simulation?.weather || "day";
@@ -1139,8 +1593,8 @@ export default function Twin({
     <TwinBoundary fallback={fallback}>
       <div className="twin-render">
         <Canvas
-          shadows={quality === "high"}
-          dpr={[0.75, quality === "high" ? 1.35 : 1]}
+          shadows={effectiveQuality === "high"}
+          dpr={[0.75, effectiveQuality === "high" ? 1.35 : effectiveQuality === "medium" ? 1.1 : 0.9]}
           camera={{
             position: [120, 160, 180],
             fov: 42,
@@ -1148,38 +1602,38 @@ export default function Twin({
             far: 10000,
           }}
           gl={{
-            antialias: quality === "high",
+            antialias: effectiveQuality !== "low",
             powerPreference: "high-performance",
           }}
         >
           <color
             attach="background"
-            args={[night ? "#0b192b" : fog ? "#a7bbc2" : "#a8b9b1"]}
+            args={[night ? "#08121f" : fog ? "#a7bbc2" : "#9db1aa"]}
           />
           <fog
             attach="fog"
             args={[
-              night ? "#162539" : fog ? "#a9bdc4" : "#a8b9b1",
-              fog ? 38 : 195,
-              fog ? 300 : 630,
+              night ? "#0f1c2e" : fog ? "#a9bdc4" : "#9db1aa",
+              fog ? 35 : 195,
+              fog ? 290 : 650,
             ]}
           />
           <ambientLight
-            intensity={night ? 0.43 : 0.88}
-            color={night ? "#809de7" : "#d5e8ec"}
+            intensity={night ? 0.36 : 0.85}
+            color={night ? "#7d9be6" : "#d5e8ec"}
           />
           <hemisphereLight
             args={[
-              night ? "#88a7e9" : "#d4ece9",
-              "#606142",
-              night ? 0.4 : 1.05,
+              night ? "#82a4eb" : "#d4ece9",
+              "#5d5f41",
+              night ? 0.36 : 1.02,
             ]}
           />
           <directionalLight
             position={[-136, 122, -82]}
-            color={night ? "#82a8fc" : "#ffedbe"}
-            intensity={night ? 0.92 : 2.2}
-            castShadow={quality === "high"}
+            color={night ? "#7ca2f8" : "#ffedbe"}
+            intensity={night ? 0.85 : 2.15}
+            castShadow={effectiveQuality === "high"}
             shadow-mapSize={[1024, 1024]}
             shadow-camera-left={-220}
             shadow-camera-right={220}
@@ -1191,16 +1645,19 @@ export default function Twin({
           />
           <Ground
             road={road}
-            quality={quality}
+            quality={effectiveQuality}
             weather={weather}
             contours={layers.contours}
           />
-          {annotate && <SurveyPin road={road} label={pin} />}
+          {annotate && (
+            <SurveyPin road={road} chainage={anchorS} label={pin} />
+          )}
           <RoadMesh
             road={road}
             weather={weather}
             layers={layers}
             simulation={simulation}
+            analysis={analysis}
             sensorRange={sensorRange}
           />
           {simulation?.vehicles.map((vehicle) => (
@@ -1210,6 +1667,9 @@ export default function Twin({
               road={road}
               simulation={simulation}
               stopping={layers.stopping}
+              inspected={inspectedVehicle === vehicle.id}
+              weather={weather}
+              onInspect={onInspectVehicle}
             />
           ))}
           {layers.conflicts && (
@@ -1218,18 +1678,29 @@ export default function Twin({
           {(road.crossing || obstacle) && (
             <Crossing road={road} simulation={simulation} obstacle={obstacle} />
           )}
-          {weather === "rain" && quality === "high" && <Rain road={road} />}
+          {weather === "rain" && effectiveQuality !== "low" && (
+            <Rain road={road} />
+          )}
           <Camera
             road={road}
             simulation={simulation}
             mode={mode}
             selected={selected}
+            focusChainage={focusChainage}
+            onFpsAdapt={
+              quality === "auto"
+                ? () =>
+                    setEffectiveQuality((q) =>
+                      q === "high" ? "medium" : "low",
+                    )
+                : undefined
+            }
           />
         </Canvas>
         {annotate && (
           <div ref={pin} className="survey-pin">
-            <span>FOCUS SEGMENT</span>
-            <strong>{Math.round(road.focus).toLocaleString()} m</strong>
+            <span>{focusChainage != null ? "DIAGNOSTIC FOCUS" : "FOCUS SEGMENT"}</span>
+            <strong>{Math.round(anchorS).toLocaleString()} m</strong>
           </div>
         )}
       </div>

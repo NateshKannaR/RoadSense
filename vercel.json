@@ -21,7 +21,7 @@
       "functions": {
         "backend/vercel.py": {
           "maxDuration": 120,
-          "includeFiles": "scenarios/roads.json",
+          "includeFiles": "scenarios/*.json",
           "excludeFiles": "{frontend,gateway,tests,submission,docs,datasets,assets}/**"
         }
       }

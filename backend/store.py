@@ -1,7 +1,8 @@
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import JSON, String, create_engine, select, text
+from sqlalchemy import JSON, String, create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -32,21 +33,59 @@ class Entry(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     category: Mapped[str] = mapped_column(String, index=True)
     data: Mapped[dict] = mapped_column(JSON)
+    updated_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class SchemaMigration(Base):
+    __tablename__ = "schema_migrations"
+    version: Mapped[str] = mapped_column(String, primary_key=True)
+    applied_at: Mapped[str] = mapped_column(String)
+
+
+def run_migrations(target_engine):
+    """Apply idempotent schema migrations for SQLite and PostgreSQL."""
+    with target_engine.begin() as conn:
+        Base.metadata.create_all(conn)
+        existing_cols = {col["name"] for col in inspect(conn).get_columns("entries")}
+        if "updated_at" not in existing_cols:
+            conn.execute(text("ALTER TABLE entries ADD COLUMN updated_at VARCHAR"))
+        applied = conn.execute(
+            select(SchemaMigration.version).where(
+                SchemaMigration.version == "0001_entries_updated_at"
+            )
+        ).first()
+        if not applied:
+            conn.execute(
+                text(
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (:v, :t)"
+                ),
+                {
+                    "v": "0001_entries_updated_at",
+                    "t": datetime.now(timezone.utc).isoformat(),
+                },
+            )
 
 
 if database_url:
     with engine.begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(1813057117)"))
-        Base.metadata.create_all(connection)
+    run_migrations(engine)
 elif PERSISTENT:
-    Base.metadata.create_all(engine)
+    run_migrations(engine)
 
 
 def put(identifier, category, data):
     if not PERSISTENT:
         return
     with Session(engine) as session:
-        session.merge(Entry(id=identifier, category=category, data=data))
+        session.merge(
+            Entry(
+                id=identifier,
+                category=category,
+                data=data,
+                updated_at=datetime.now(timezone.utc).isoformat(),
+            )
+        )
         session.commit()
 
 

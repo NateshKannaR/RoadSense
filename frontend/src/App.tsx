@@ -34,9 +34,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import Compiler from "./Compiler";
 import {
   Empty,
   ErrorBanner,
@@ -49,20 +48,38 @@ import {
   Stage,
   Telemetry,
 } from "./components";
-import {
-  CopilotPanel,
-  DistrictIntelligence,
-  JudgeMode,
-  ValidationWorkbench,
-} from "./DistrictIntel";
-import {
-  Arena,
-  Budget,
-  GhostLab,
-  Reports,
-  Research,
-  Studio,
-} from "./Laboratories";
+
+const Compiler = lazy(() => import("./Compiler"));
+const DistrictIntelligence = lazy(() =>
+  import("./DistrictIntel").then((m) => ({ default: m.DistrictIntelligence })),
+);
+const CopilotPanel = lazy(() =>
+  import("./DistrictIntel").then((m) => ({ default: m.CopilotPanel })),
+);
+const JudgeMode = lazy(() =>
+  import("./DistrictIntel").then((m) => ({ default: m.JudgeMode })),
+);
+const ValidationWorkbench = lazy(() =>
+  import("./DistrictIntel").then((m) => ({ default: m.ValidationWorkbench })),
+);
+const Arena = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.Arena })),
+);
+const Budget = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.Budget })),
+);
+const GhostLab = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.GhostLab })),
+);
+const Reports = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.Reports })),
+);
+const Research = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.Research })),
+);
+const Studio = lazy(() =>
+  import("./Laboratories").then((m) => ({ default: m.Studio })),
+);
 import { usePlayback } from "./playback";
 import {
   initialScenario,
@@ -738,117 +755,127 @@ export default function App() {
               </div>
             </div>
           )}
-          {page === "district-intelligence" && (
-            <DistrictIntelligence
-              weather={scenario.weather}
-              activeRoadId={scenario.road_id}
-              canSave={capabilities.saved_runs}
-              onLaunchRoad={(id) => {
-                selectRoad(id);
-                navigate("mission-control");
-              }}
-              onBatchImported={(imported) =>
-                setRoads((prev) => [...prev, ...imported])
-              }
-            />
-          )}
-          {road && page === "road-compiler" && (
-            <Compiler
-              key={road.id}
-              road={road}
-              analysis={analysis}
-              selectedCode={selectedCode}
-              onDiagnose={setSelectedCode}
-              onImport={importRoad}
-              onFocusTwin={focusTwinAt}
-              canSave={capabilities.saved_runs}
-            />
-          )}
-          {road && page === "ghostroad-lab" && (
-            <GhostLab
-              road={road}
-              scenario={scenario}
-              setScenario={setChanges}
-            />
-          )}
-          {road && page === "intervention-studio" && (
-            <Studio
-              road={road}
-              scenario={scenario}
-              baseline={baseline}
-              candidate={candidate}
-              setCandidate={setCandidate}
-              library={library}
-              onCompare={() => openReplay("candidate")}
-            />
-          )}
-          {road && page === "budget-optimiser" && (
-            <Budget
-              scenario={scenario}
-              roads={roads}
-              candidate={candidate}
-              library={library}
-              result={optimised?.result}
-              budget={budget}
-              maintenance={maintenance}
-              robustness={robustness}
-              setBudget={setBudget}
-              setMaintenance={setMaintenance}
-              setRobustness={setRobustness}
-              setResult={(result, id) => {
-                if (activeScenario.current === scenario)
-                  setOptimised({ result, id });
-              }}
-              onCompare={() => openReplay("optimised")}
-            />
-          )}
-          {road && page === "counterfactual-arena" && (
-            <Arena
-              road={road}
-              scenario={scenario}
-              baseline={baseline}
-              candidate={candidate}
-              optimised={optimised?.result}
-              variant={variant}
-              setVariant={setVariant}
-            />
-          )}
-          {road && page === "research-lab" && (
-            <Research
-              scenario={scenario}
-              candidate={candidate}
-              optimised={optimised?.result}
-              evaluation={evaluation}
-              capabilities={capabilities}
-              setEvaluation={(completed) => {
-                if (activeScenario.current === scenario)
-                  setEvaluation(completed);
-              }}
-            />
-          )}
-          {road && page === "validation-workbench" && (
-            <ValidationWorkbench
-              road={road}
-              weather={scenario.weather}
-              onResult={setValidation}
-            />
-          )}
-          {road && page === "safety-copilot" && (
-            <CopilotPanel
-              scenario={scenario}
-              optimised={optimised}
-              evaluation={evaluation}
-              validation={validation}
-            />
-          )}
-          {road && page === "engineering-reports" && (
-            <Reports
-              scenario={scenario}
-              optimisation={optimised}
-              experiment={evaluation}
-              savedRuns={capabilities.saved_runs}
-            />
-          )}
+          <Suspense
+            fallback={
+              <Panel title="Workspace" icon={<Box size={17} />}>
+                <Empty>Loading workspace module…</Empty>
+              </Panel>
+            }
+          >
+            {page === "district-intelligence" && (
+              <DistrictIntelligence
+                weather={scenario.weather}
+                activeRoadId={scenario.road_id}
+                canSave={capabilities.saved_runs}
+                onLaunchRoad={(id) => {
+                  selectRoad(id);
+                  navigate("mission-control");
+                }}
+                onBatchImported={(imported) =>
+                  setRoads((prev) => [...prev, ...imported])
+                }
+              />
+            )}
+            {road && page === "road-compiler" && (
+              <Compiler
+                key={road.id}
+                road={road}
+                analysis={analysis}
+                selectedCode={selectedCode}
+                onDiagnose={setSelectedCode}
+                onImport={importRoad}
+                onFocusTwin={focusTwinAt}
+                canSave={capabilities.saved_runs}
+              />
+            )}
+            {road && page === "ghostroad-lab" && (
+              <GhostLab
+                road={road}
+                scenario={scenario}
+                setScenario={setChanges}
+              />
+            )}
+            {road && page === "intervention-studio" && (
+              <Studio
+                road={road}
+                scenario={scenario}
+                baseline={baseline}
+                candidate={candidate}
+                setCandidate={setCandidate}
+                library={library}
+                onCompare={() => openReplay("candidate")}
+              />
+            )}
+            {road && page === "budget-optimiser" && (
+              <Budget
+                scenario={scenario}
+                roads={roads}
+                candidate={candidate}
+                library={library}
+                result={optimised?.result}
+                budget={budget}
+                maintenance={maintenance}
+                robustness={robustness}
+                setBudget={setBudget}
+                setMaintenance={setMaintenance}
+                setRobustness={setRobustness}
+                setResult={(result, id) => {
+                  if (activeScenario.current === scenario)
+                    setOptimised({ result, id });
+                }}
+                onCompare={() => openReplay("optimised")}
+              />
+            )}
+            {road && page === "counterfactual-arena" && (
+              <Arena
+                road={road}
+                scenario={scenario}
+                baseline={baseline}
+                candidate={candidate}
+                optimised={optimised?.result}
+                variant={variant}
+                setVariant={setVariant}
+              />
+            )}
+            {road && page === "research-lab" && (
+              <Research
+                scenario={scenario}
+                candidate={candidate}
+                optimised={optimised?.result}
+                evaluation={evaluation}
+                capabilities={capabilities}
+                setEvaluation={(completed) => {
+                  if (activeScenario.current === scenario)
+                    setEvaluation(completed);
+                }}
+              />
+            )}
+            {road && page === "validation-workbench" && (
+              <ValidationWorkbench
+                road={road}
+                weather={scenario.weather}
+                canSave={capabilities.saved_runs}
+                onImportSurveyed={importRoad}
+                onResult={setValidation}
+              />
+            )}
+            {road && page === "safety-copilot" && (
+              <CopilotPanel
+                scenario={scenario}
+                optimised={optimised}
+                evaluation={evaluation}
+                validation={validation}
+              />
+            )}
+            {road && page === "engineering-reports" && (
+              <Reports
+                scenario={scenario}
+                optimisation={optimised}
+                experiment={evaluation}
+                savedRuns={capabilities.saved_runs}
+              />
+            )}
+          </Suspense>
           <footer className="content-footer">
             <span>BenX RoadPatch · IIT Madras Road Safety Hackathon 2027</span>
             <span>Fix the road before it costs a life.</span>
@@ -915,10 +942,12 @@ export default function App() {
       )}
 
       {judgeMode && (
-        <JudgeMode
-          onNavigate={navigate}
-          onClose={() => setJudgeMode(false)}
-        />
+        <Suspense fallback={null}>
+          <JudgeMode
+            onNavigate={navigate}
+            onClose={() => setJudgeMode(false)}
+          />
+        </Suspense>
       )}
 
       {settings && (

@@ -1353,32 +1353,160 @@ export function Budget({
               )}
             </Panel>
             {distResult && (
-              <Panel title="Rejected Allocations & Frontier" icon={<ListChecks size={17} />}>
-                <div className="panel-body stack">
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Corridor</th>
-                          <th>Treatment</th>
-                          <th>Cost</th>
-                          <th>Rejection Reason</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {distResult.rejected.slice(0, 10).map((r, i) => (
-                          <tr key={i}>
-                            <td>{r.road_name}</td>
-                            <td>{r.treatment_name || "Corridor"}</td>
-                            <td>{r.cost != null ? INR(r.cost) : "—"}</td>
-                            <td>{r.reason}</td>
+              <>
+                <Panel
+                  title="District Cost–Safety Frontier & Strategy Comparison"
+                  icon={<ChartNoAxesCombined size={17} />}
+                >
+                  <div className="panel-body stack">
+                    {distResult.frontier.length > 0 && (
+                      <ResponsiveContainer width="100%" height={220}>
+                        <LineChart data={distResult.frontier}>
+                          <CartesianGrid stroke="#2d3b49" vertical={false} />
+                          <XAxis
+                            type="number"
+                            dataKey="cost"
+                            tickFormatter={(v) => "₹" + Math.round(v / 1000) + "k"}
+                            tick={{ fill: "#899bae", fontSize: 11 }}
+                          />
+                          <YAxis
+                            domain={["auto", "auto"]}
+                            tick={{ fill: "#899bae", fontSize: 11 }}
+                          />
+                          <Tooltip
+                            labelFormatter={(item) => INR(Number(item))}
+                            contentStyle={{
+                              background: "#16212c",
+                              borderColor: "#38485b",
+                            }}
+                          />
+                          <Line
+                            name="District robust loss"
+                            type="linear"
+                            dataKey="loss"
+                            stroke="#5fd1ed"
+                            strokeWidth={2.5}
+                            dot={{ r: 4 }}
+                            isAnimationActive={false}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    )}
+                    <div className="table-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Strategy</th>
+                            <th>Install</th>
+                            <th>Annual</th>
+                            <th>Robust Loss</th>
+                            <th>Feasible</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>No-intervention baseline</td>
+                            <td>₹0</td>
+                            <td>₹0</td>
+                            <td>{distResult.baseline_loss.toFixed(2)}</td>
+                            <td>Yes</td>
+                          </tr>
+                          <tr className="row-selected">
+                            <td>
+                              <strong>District Portfolio MILP</strong>
+                            </td>
+                            <td>{INR(distResult.cost)}</td>
+                            <td>{INR(distResult.maintenance)}</td>
+                            <td>
+                              <strong>{distResult.modelled_loss.toFixed(2)}</strong>
+                            </td>
+                            <td>{distResult.feasible ? "Yes" : "No"}</td>
+                          </tr>
+                          <tr>
+                            <td>Greedy benefit/₹ baseline</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>{distResult.greedy_loss.toFixed(2)}</td>
+                            <td>Yes</td>
+                          </tr>
+                          {distResult.individual_strategies.map((st, idx) => (
+                            <tr key={idx}>
+                              <td>{st.strategy}</td>
+                              <td>{INR(st.cost)}</td>
+                              <td>{INR(st.maintenance)}</td>
+                              <td>
+                                {st.loss != null ? st.loss.toFixed(2) : "—"}
+                              </td>
+                              <td>{st.feasible ? "Yes" : "Exceeds cap"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {distResult.alternatives.length > 0 && (
+                      <div className="table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Alternative Feasible Portfolio</th>
+                              <th>Corridors</th>
+                              <th>Install</th>
+                              <th>Loss</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {distResult.alternatives.map((alt, i) => (
+                              <tr
+                                key={i}
+                                className={alt.is_selected ? "row-selected" : ""}
+                              >
+                                <td>
+                                  {alt.assignments
+                                    .map(
+                                      (a) =>
+                                        `${a.road_name.split("·")[0].trim()}: ${a.treatments.join("+")}`,
+                                    )
+                                    .join(" | ") || "Baseline"}
+                                  {alt.is_selected ? " · Selected" : ""}
+                                </td>
+                                <td>{alt.corridors_covered}</td>
+                                <td>{INR(alt.cost)}</td>
+                                <td>{alt.loss.toFixed(2)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </Panel>
+                </Panel>
+                <Panel title="Rejected Allocations" icon={<ListChecks size={17} />}>
+                  <div className="panel-body stack">
+                    <div className="table-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Corridor</th>
+                            <th>Treatment</th>
+                            <th>Cost</th>
+                            <th>Rejection Reason</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {distResult.rejected.slice(0, 10).map((r, i) => (
+                            <tr key={i}>
+                              <td>{r.road_name}</td>
+                              <td>{r.treatment_name || "Corridor"}</td>
+                              <td>{r.cost != null ? INR(r.cost) : "—"}</td>
+                              <td>{r.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </Panel>
+              </>
             )}
           </div>
         </div>
@@ -2167,6 +2295,46 @@ export function Research({
             </div>
           </Panel>
         )}
+
+        {stats?.interaction_matrix?.length ? (
+          <Panel
+            title="Pairwise Intervention Interaction Analysis"
+            icon={<SlidersHorizontal size={17} />}
+          >
+            <div className="panel-body stack">
+              <p className="panel-note">
+                Interaction residual = loss(A+B) − loss(A) − loss(B) + loss(Baseline). Negative values indicate synergy; positive values indicate diminishing returns.
+              </p>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Treatment A</th>
+                      <th>Treatment B</th>
+                      <th>Pair Loss</th>
+                      <th>Interaction Residual</th>
+                      <th>Classification</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.interaction_matrix.slice(0, 12).map((row, i) => (
+                      <tr key={i}>
+                        <td>{row.a}</td>
+                        <td>{row.b}</td>
+                        <td>{row.pair_loss.toFixed(2)}</td>
+                        <td>
+                          {row.interaction_residual > 0 ? "+" : ""}
+                          {row.interaction_residual.toFixed(2)}
+                        </td>
+                        <td>{row.interpretation.replaceAll("_", " ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </Panel>
+        ) : null}
 
         {stats && (
           <>

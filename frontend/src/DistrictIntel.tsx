@@ -520,10 +520,14 @@ export function DistrictIntelligence({
 export function ValidationWorkbench({
   road,
   weather,
+  canSave,
+  onImportSurveyed,
   onResult,
 }: {
   road: Road;
   weather: Weather;
+  canSave?: boolean;
+  onImportSurveyed?: (road: Road) => void;
   onResult?: (res: ValidationResult) => void;
 }) {
   const [sourceName, setSourceName] = useState("Illustrative Field Spot-Speed Sample");
@@ -541,6 +545,7 @@ export function ValidationWorkbench({
   const [obsYears, setObsYears] = useState("3");
   const [result, setResult] = useState<ValidationResult>();
   const [busy, setBusy] = useState(false);
+  const [geoBusy, setGeoBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function runCompare(e?: React.FormEvent) {
@@ -594,6 +599,44 @@ export function ValidationWorkbench({
         setError("No numeric speeds (5–160 km/h) found in uploaded file.");
       }
     });
+  }
+
+  async function handleSurveyGeometryUpload(file: File | undefined) {
+    if (!file) return;
+    if (!canSave) {
+      setError("Surveyed road persistence requires a connected database.");
+      return;
+    }
+    setGeoBusy(true);
+    setError("");
+    try {
+      const text = await file.text();
+      const ext = file.name.split(".").at(-1)?.toLowerCase();
+      const format = ["gpx", "csv", "geojson"].includes(ext || "")
+        ? ext
+        : ext === "osm"
+          ? "osm"
+          : ext === "json"
+            ? text.includes('"elements"')
+              ? "osm"
+              : "geojson"
+            : undefined;
+      if (!format) {
+        throw new Error("Use GeoJSON, GPX, CSV, or OSM geometry for surveyed road import.");
+      }
+      const imported = await api<Road>("/roads/import", {
+        format,
+        content: text,
+        name: file.name.replace(/\.[^.]+$/, ""),
+        width: widthM ? Number(widthM) : null,
+      });
+      setSourceName(`Surveyed geometry: ${imported.name}`);
+      onImportSurveyed?.(imported);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setGeoBusy(false);
+    }
   }
 
   return (
@@ -696,6 +739,17 @@ export function ValidationWorkbench({
               type="file"
               accept=".csv,.txt"
               onChange={(e) => handleCsvUpload(e.currentTarget.files?.[0])}
+            />
+          </label>
+          <label>
+            Import surveyed road geometry (GeoJSON / GPX / CSV / OSM)
+            <input
+              type="file"
+              accept=".geojson,.json,.gpx,.csv,.osm"
+              disabled={geoBusy}
+              onChange={(e) =>
+                void handleSurveyGeometryUpload(e.currentTarget.files?.[0])
+              }
             />
           </label>
           <label>

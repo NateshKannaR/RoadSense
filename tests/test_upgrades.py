@@ -147,3 +147,24 @@ def test_district_optimiser_and_copilot_and_validation_and_pdf():
     assert jb.status_code == 200
     assert jb.json()["baseline"]["metrics"]["collisions"] == 1
     assert jb.json()["counterfactual"]["metrics"]["collisions"] == 0
+
+
+def test_database_migrations_and_rate_limiting(monkeypatch):
+    from sqlalchemy import inspect, text
+    from backend import app as app_mod
+    from backend import store
+
+    if store.PERSISTENT:
+        with store.engine.connect() as conn:
+            assert "schema_migrations" in inspect(conn).get_table_names()
+            row = conn.execute(
+                text("SELECT version FROM schema_migrations WHERE version = '0001_entries_updated_at'")
+            ).first()
+            assert row is not None
+
+    monkeypatch.setattr(app_mod, "_RATE_LIMIT_PER_MIN", 2)
+    app_mod._RATE_BUCKETS.clear()
+    assert client.post("/api/optimisations", json={"budget": 0, "maintenance": 0}).status_code == 202
+    assert client.post("/api/optimisations", json={"budget": 0, "maintenance": 0}).status_code == 202
+    assert client.post("/api/optimisations", json={"budget": 0, "maintenance": 0}).status_code == 429
+    app_mod._RATE_BUCKETS.clear()

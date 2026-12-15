@@ -292,6 +292,7 @@ export function Stage({
   onClearFocus,
   inspectedVehicle: controlledInspect,
   onInspectVehicle,
+  onWeatherChange,
 }: {
   road: Road;
   simulation?: Simulation;
@@ -304,6 +305,7 @@ export function Stage({
   onClearFocus?: () => void;
   inspectedVehicle?: string;
   onInspectVehicle?: (id: string) => void;
+  onWeatherChange?: (weather: Weather) => void;
 }) {
   const [mode, setMode] = useState<CameraMode>("Cinematic");
   const [layers, setLayers] = useState<Layers>(() =>
@@ -427,24 +429,63 @@ export function Stage({
           sensorRange={scenario.sensor_range}
         />
         <div className="scene-top select-none">
-          <div className="scene-tag">
-            <span className="status-dot" />
-            {flat ? "2D VIEW" : "DIGITAL TWIN"}
+          <div className="hud-cluster">
+            <div className="scene-tag live-tag">
+              <span className="status-dot" />
+              {flat ? "2D TOPO" : "3D DIGITAL TWIN"}
+            </div>
+            {!compact && (
+              <div className="hud-pills" role="group" aria-label="Quick camera presets">
+                {(["Cinematic", "Driver", "Drone", "Satellite overhead", "Roadside sensor"] as CameraMode[]).map(
+                  (preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={"hud-pill" + (mode === preset ? " active" : "")}
+                      onClick={() => setMode(preset)}
+                    >
+                      {preset === "Satellite overhead"
+                        ? "Sat"
+                        : preset === "Roadside sensor"
+                          ? "V2I"
+                          : preset}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
           </div>
-          <div className="scene-tag">
-            <CloudSun size={13} />
-            {weatherNames[simulation?.weather || scenario.weather]}
+          <div className="hud-cluster">
+            {!compact && onWeatherChange ? (
+              <div className="hud-pills" role="group" aria-label="Quick weather conditions">
+                {(["day", "rain", "fog", "night"] as Weather[]).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    className={"hud-pill" + (scenario.weather === w ? " active" : "")}
+                    onClick={() => onWeatherChange(w)}
+                  >
+                    {w[0].toUpperCase() + w.slice(1)}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="scene-tag">
+                <CloudSun size={13} />
+                {weatherNames[simulation?.weather || scenario.weather]}
+              </div>
+            )}
+            {focusChainage != null && (
+              <button
+                type="button"
+                className="scene-tag focus-tag"
+                onClick={onClearFocus}
+                title="Reset camera focus to road focal point"
+              >
+                Focus {Math.round(focusChainage)} m ×
+              </button>
+            )}
           </div>
-          {focusChainage != null && (
-            <button
-              type="button"
-              className="scene-tag focus-tag"
-              onClick={onClearFocus}
-              title="Reset camera focus to road focal point"
-            >
-              Focus {Math.round(focusChainage)} m ×
-            </button>
-          )}
         </div>
         {inspectedMeta && inspectedState && !compact && (
           <div className="vehicle-hud" role="status">
@@ -539,6 +580,35 @@ export function Stage({
               </option>
             ))}
           </select>
+        )}
+        {!compact && (
+          <div className="hud-quick-layers" role="group" aria-label="Quick overlays">
+            {(
+              [
+                ["risk", "Heatmap"],
+                ["stopping", "Braking"],
+                ["visibility", "Sight Cone"],
+                ["contours", "Contours"],
+                ["coverage", "V2I Zone"],
+              ] as [keyof Layers, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={"hud-pill" + (layers[key] ? " active" : "")}
+                onClick={() => setLayers({ ...layers, [key]: !layers[key] })}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={"hud-pill" + (flat ? " active" : "")}
+              onClick={() => setFlat(!flat)}
+            >
+              {flat ? "3D" : "2D"}
+            </button>
+          </div>
         )}
         <div className="scene-bottom">
           <div className="scene-label">

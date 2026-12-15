@@ -131,3 +131,30 @@ def test_session_report_rejects_incomplete_intervals():
         json={"evaluation": {"runs": 10, "mean": 2, "low": 1}},
     )
     assert response.status_code == 422
+
+
+def test_irc_audit_auto_design_and_sensitivity_sweep():
+    audit = client.get("/api/roads/valparai/irc-audit?weather=rain")
+    assert audit.status_code == 200
+    audit_body = audit.json()
+    assert len(audit_body["speed_sweep"]) == 7
+    assert len(audit_body["weather_matrix"]) == 5
+
+    auto = client.post(
+        "/api/roads/auto-design",
+        json={"scenario": {"road_id": "valparai", "seed": 17, "weather": "day"}, "budget": 175000},
+    )
+    assert auto.status_code == 200
+    auto_body = auto.json()
+    assert auto_body["install_cost"] <= 175000
+    assert len(auto_body["rationale"]) >= 1
+
+    sweep = client.post(
+        "/api/simulations/sensitivity-sweep",
+        json={
+            "scenario": {"road_id": "valparai", "seed": 17, "weather": "day"},
+            "plan": auto_body["plan"],
+        },
+    )
+    assert sweep.status_code == 200
+    assert len(sweep.json()["rows"]) == 6

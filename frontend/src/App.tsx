@@ -504,6 +504,9 @@ export default function App() {
           <span>Engineering Workspace</span>
           <ChevronRight size={14} />
           <strong>{current.label}</strong>
+          <span className="top-telemetry-chip">
+            Seed {scenario.seed} · {scenario.weather}
+          </span>
         </div>
         <div className="top-actions">
           <button
@@ -706,6 +709,7 @@ export default function App() {
                       onInspectVehicle={(id) =>
                         setInspectedVehicle((cur) => (cur === id ? "" : id))
                       }
+                      onWeatherChange={(weather) => setChanges({ weather })}
                     />
                   ) : (
                     <Panel title="Digital Twin" icon={<Box size={17} />}>

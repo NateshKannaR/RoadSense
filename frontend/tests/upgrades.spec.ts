@@ -11,11 +11,13 @@ test("upgraded workspaces, Judge Mode, Copilot, District, Validation, PDF, and s
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
 
-  // 1. Mission Control + Theme + Command Palette + Screenshot
+  // 1. Mission Control + In-Scene HUD Pills + Theme + Command Palette + Screenshot
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mission Control" })).toBeVisible();
   await expect(page.getByText("Engine online")).toBeVisible();
   await expect(page.locator(".scene canvas")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Quick camera presets" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Quick weather conditions" })).toBeVisible();
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(shotsDir, "01-mission-control.png") });
 
@@ -34,25 +36,31 @@ test("upgraded workspaces, Judge Mode, Copilot, District, Validation, PDF, and s
   await expect(page.getByText(/Priority #/)).toBeVisible();
   await page.screenshot({ path: path.join(shotsDir, "02-district-intelligence.png") });
 
-  // 2. Road DNA & Compiler + Focus 3D Twin
+  // 2. Road DNA Radar + Sight/Stopping Profile + IRC Audit + Focus 3D Twin
   await page.goto("/#road-compiler");
   await expect(page.getByText("Road DNA — Structural Safety Fingerprint")).toBeVisible();
+  await expect(page.getByText("IRC Speed-Envelope & Weather Friction Audit")).toBeVisible({
+    timeout: 15_000,
+  });
   await page.screenshot({ path: path.join(shotsDir, "03-road-dna-compiler.png") });
   await page.getByRole("button", { name: /Focus 3D Twin/ }).click();
   await expect(page.getByRole("heading", { name: "Mission Control" })).toBeVisible();
   await expect(page.getByText("DIAGNOSTIC FOCUS")).toBeVisible();
 
-  // 3. Accident Time Machine (Counterfactual Arena)
+  // 3. Accident Time Machine (Counterfactual Arena) + Live HUD
   await page.goto("/#counterfactual-arena");
   await expect(page.getByText("Synchronized Speed, Stopping & Separation Traces")).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByText("Min Pair Separation (Base → Treated)")).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(shotsDir, "04-accident-time-machine.png") });
 
-  // 4. RoadPatch AutoDesign Studio (undo/redo)
+  // 4. RoadPatch AutoDesign Studio (AutoDesign from Road DNA + undo/redo)
   await page.goto("/#intervention-studio");
   await expect(page.getByText("Baseline vs Design Impact")).toBeVisible();
+  await page.getByRole("button", { name: /AutoDesign from Road DNA/ }).click();
+  await expect(page.getByText(/R0\d{2} →/).first()).toBeVisible({ timeout: 10_000 });
   await page.getByRole("checkbox", { name: /Include Rumble strips/ }).check();
   await page.getByRole("button", { name: "Undo intervention edit" }).click();
   await expect(page.getByRole("checkbox", { name: /Include Rumble strips/ })).not.toBeChecked();

@@ -18,6 +18,7 @@ import {
   Save,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Undo2,
   Wrench,
 } from "lucide-react";
@@ -52,6 +53,7 @@ import {
 import { frameAt, usePlayback } from "./playback";
 import {
   weatherNames,
+  type AutoDesignResult,
   type BenchmarkResult,
   type Capabilities,
   type CounterfactualResult,
@@ -63,6 +65,7 @@ import {
   type Road,
   type RoadSummary,
   type Scenario,
+  type SensitivitySweepResult,
   type Simulation,
   type Treatment,
   type Weather,
@@ -410,6 +413,8 @@ export function Studio({
   const [undoStack, setUndoStack] = useState<Intervention[][]>([]);
   const [redoStack, setRedoStack] = useState<Intervention[][]>([]);
   const [planName, setPlanName] = useState("Hairpin Delineation Plan");
+  const [autoBusy, setAutoBusy] = useState(false);
+  const [autoProposal, setAutoProposal] = useState<AutoDesignResult>();
   const [savedPlans, setSavedPlans] = useState<SavedDesign[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("roadpatch_designs") || "[]");
@@ -501,6 +506,37 @@ export function Studio({
     0,
   );
 
+  async function runAutoDesign() {
+    setAutoBusy(true);
+    setError("");
+    try {
+      const proposal = await api<AutoDesignResult>("/roads/auto-design", {
+        scenario,
+        budget: 175000,
+      });
+      setAutoProposal(proposal);
+      pushPlan(proposal.plan);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAutoBusy(false);
+    }
+  }
+
+  const cadBounds = (() => {
+    const xs = road.segments.map((p) => p.x);
+    const zs = road.segments.map((p) => p.z);
+    const xMin = Math.min(...xs) - 18;
+    const zMin = Math.min(...zs) - 18;
+    return {
+      xMin,
+      zMin,
+      w: Math.max(...xs) - xMin + 18,
+      h: Math.max(...zs) - zMin + 18,
+      line: road.segments.map((p) => `${p.x},${p.z}`).join(" "),
+    };
+  })();
+
   return (
     <div className="stack">
       <div className="disclaimer-banner">
@@ -518,6 +554,110 @@ export function Studio({
             scenario={scenario}
             title="RoadPatch AutoDesign Preview"
           />
+          <Panel
+            title="Interactive Plan-View Corridor CAD (click alignment to place/move active treatment)"
+            icon={<SlidersHorizontal size={17} />}
+            action={
+              <button
+                type="button"
+                className="button small primary"
+                disabled={autoBusy}
+                onClick={() => void runAutoDesign()}
+              >
+                <Sparkles size={13} />
+                {autoBusy ? "Synthesising…" : "AutoDesign from Road DNA (₹1.75L)"}
+              </button>
+            }
+          >
+            <div className="panel-body stack">
+              <svg
+                className="compiler-map studio-cad-map"
+                viewBox={`${cadBounds.xMin} ${cadBounds.zMin} ${cadBounds.w} ${cadBounds.h}`}
+                aria-label="Interactive CAD placement strip"
+              >
+                <polyline
+                  points={cadBounds.line}
+                  fill="none"
+                  stroke="#283847"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <polyline
+                  points={cadBounds.line}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeOpacity={0.65}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {road.segments
+                  .filter((_, i) => i % Math.max(1, Math.floor(road.segments.length / 45)) === 0)
+                  .map((seg) => (
+                    <circle
+                      key={seg.s}
+                      cx={seg.x}
+                      cy={seg.z}
+                      r={Math.max(4, cadBounds.w / 95)}
+                      fill="transparent"
+                      style={{ cursor: "crosshair" }}
+                      onClick={() => {
+                        if (!item) return;
+                        const sVal = Math.round(seg.s);
+                        if (active) {
+                          update({ at: sVal });
+                        } else {
+                          pushPlan([...candidate, { id: item.id, at: sVal }]);
+                        }
+                      }}
+                    >
+                      <title>{`Place ${item?.name ?? "treatment"} @ ${Math.round(seg.s)} m`}</title>
+                    </circle>
+                  ))}
+                {(result?.interventions || []).map((pl) => {
+                  const pt =
+                    road.segments.find((s) => s.s >= pl.at) ||
+                    road.segments[road.segments.length - 1];
+                  const isSel = item?.id === pl.id;
+                  return (
+                    <g key={pl.id}>
+                      <circle
+                        cx={pt.x}
+                        cy={pt.z}
+                        r={isSel ? 8 : 6}
+                        fill={isSel ? "#22d3ee" : "#f59e0b"}
+                        stroke="#091019"
+                        strokeWidth={1.8}
+                      />
+                      <text
+                        x={pt.x + 8}
+                        y={pt.z - 5}
+                        fill="#e2ecf6"
+                        fontSize={Math.max(6, cadBounds.w / 42)}
+                        fontWeight="700"
+                      >
+                        {pl.id} ({Math.round(pl.at)}m)
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+              {autoProposal?.rationale.length ? (
+                <div className="prompt-chips">
+                  {autoProposal.rationale.map((r) => (
+                    <span key={r.id} className="provenance-chip" title={r.reason}>
+                      {r.triggered_by} → {r.name} @ {r.at} m ({INR(r.cost)})
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="panel-note">
+                  Select a treatment on the right, then click anywhere along the blue alignment curve to deploy or reposition it at that chainage.
+                </p>
+              )}
+            </div>
+          </Panel>
           <Panel
             title="Intervention Parameters"
             icon={<Wrench size={17} />}
@@ -1607,6 +1747,16 @@ export function Arena({
     );
   };
 
+  const baseFrame = frameAt(baseSim, time);
+  const afterFrame = frameAt(after, time);
+  const frameMeanSpeed = (f: typeof baseFrame) => {
+    const active = f?.vehicles.filter((v) => !v.exited) || [];
+    if (!active.length) return null;
+    return (active.reduce((s, v) => s + v.v * 3.6, 0) / active.length).toFixed(1);
+  };
+  const sepBase = baseFrame?.min_pair_sep;
+  const sepTreat = afterFrame?.min_pair_sep;
+
   return (
     <div className="stack">
       <Panel
@@ -1697,6 +1847,33 @@ export function Arena({
         )}
       </Panel>
       {error && <ErrorBanner message={error} />}
+      <div className="arena-live-hud panel">
+        <div>
+          <span>Live Timestamp</span>
+          <strong className="tabular-nums">{time.toFixed(1)} s</strong>
+        </div>
+        <div>
+          <span>Mean Speed (Base → Treated)</span>
+          <strong>
+            {frameMeanSpeed(baseFrame) ?? "—"} → {frameMeanSpeed(afterFrame) ?? "—"} km/h
+          </strong>
+        </div>
+        <div>
+          <span>Min Pair Separation (Base → Treated)</span>
+          <strong
+            className={
+              sepBase != null && sepBase < 2
+                ? "tone-red"
+                : sepTreat != null && sepTreat < 6
+                  ? "tone-amber"
+                  : "tone-cyan"
+            }
+          >
+            {sepBase != null ? `${sepBase.toFixed(1)} m` : "—"} →{" "}
+            {sepTreat != null ? `${sepTreat.toFixed(1)} m` : "—"}
+          </strong>
+        </div>
+      </div>
       <div className="arena-grid">
         <div className="stack small-gap">
           <Stage
@@ -1934,6 +2111,8 @@ export function Research({
   const [metric, setMetric] = useState("collisions");
   const [benchmark, setBenchmark] = useState<BenchmarkResult>();
   const [benchBusy, setBenchBusy] = useState(false);
+  const [sweep, setSweep] = useState<SensitivitySweepResult>();
+  const [sweepBusy, setSweepBusy] = useState(false);
 
   const metrics: Record<string, string> = {
     collisions: "Simulated contacts",
@@ -1997,6 +2176,22 @@ export function Research({
       setError((e as Error).message);
     } finally {
       setBenchBusy(false);
+    }
+  }
+
+  async function runSweep() {
+    setSweepBusy(true);
+    setError("");
+    try {
+      const res = await api<SensitivitySweepResult>("/simulations/sensitivity-sweep", {
+        scenario: { ...scenario, seed },
+        plan,
+      });
+      setSweep(res);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSweepBusy(false);
     }
   }
 
@@ -2076,6 +2271,15 @@ export function Research({
             >
               <Play size={15} />
               {benchBusy ? "Running 4 corridors…" : "Run 4-corridor benchmark"}
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={sweepBusy}
+              onClick={() => void runSweep()}
+            >
+              <SlidersHorizontal size={15} />
+              {sweepBusy ? "Stress testing…" : "Run 6-case What-If stress matrix"}
             </button>
           </div>
         </Panel>
@@ -2393,6 +2597,51 @@ export function Research({
               </div>
             </Panel>
           </>
+        )}
+
+        {sweep && (
+          <Panel
+            title={`What-If Stress Matrix (Seed ${sweep.seed})`}
+            icon={<SlidersHorizontal size={17} />}
+          >
+            <div className="panel-body stack">
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Perturbation</th>
+                      <th>Contacts (Base→Plan)</th>
+                      <th>Conflicts (Base→Plan)</th>
+                      <th>Stop Margin (m)</th>
+                      <th>Min TTC (s)</th>
+                      <th>Loss Δ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sweep.rows.map((r) => (
+                      <tr key={r.stress_case}>
+                        <td>{r.stress_case}</td>
+                        <td>
+                          {r.baseline_contacts} → {r.treated_contacts}
+                        </td>
+                        <td>
+                          {r.baseline_conflicts} → {r.treated_conflicts}
+                        </td>
+                        <td>
+                          {r.baseline_stop_margin_m} → {r.treated_stop_margin_m} m
+                        </td>
+                        <td>
+                          {r.baseline_min_ttc_s ?? "—"} → {r.treated_min_ttc_s ?? "—"}
+                        </td>
+                        <td>{(r.treated_loss - r.baseline_loss).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="panel-note">{sweep.note}</p>
+            </div>
+          </Panel>
         )}
 
         {benchmark && (

@@ -183,6 +183,12 @@ class ValidationPayload(BaseModel):
         return value
 
 
+class AutoDesignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    scenario: Scenario = Field(default_factory=Scenario)
+    budget: int = Field(default=175000, ge=0, le=10000000)
+
+
 class CopilotQuery(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     question: str = Field(min_length=2, max_length=500)

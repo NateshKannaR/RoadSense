@@ -15,7 +15,9 @@ from fastapi.staticfiles import StaticFiles
 from backend import store
 from backend.copilot import answer_question
 from backend.district import district_network, parse_batch_roads
+from backend.engineering import auto_design_package, irc_audit, sensitivity_sweep
 from backend.models import (
+    AutoDesignRequest,
     BenchmarkRequest,
     CopilotQuery,
     DistrictOptimise,
@@ -134,6 +136,25 @@ def analysis(road_id: str, weather: Weather = "day", speed: float | None = None)
     if speed is not None and not 5 <= speed <= 140:
         raise HTTPException(422, "Speed must be within 5–140 km/h.")
     return analyze(get_road(road_id), weather, speed)
+
+
+@app.get("/api/roads/{road_id}/irc-audit")
+def road_irc_audit(road_id: str, weather: Weather = "day", speed: float | None = None):
+    if speed is not None and not 5 <= speed <= 140:
+        raise HTTPException(422, "Speed must be within 5–140 km/h.")
+    return irc_audit(get_road(road_id), weather, speed)
+
+
+@app.post("/api/roads/auto-design")
+def road_auto_design(payload: AutoDesignRequest):
+    road = get_road(payload.scenario.road_id)
+    return auto_design_package(road, payload.scenario.model_dump(), payload.budget)
+
+
+@app.post("/api/simulations/sensitivity-sweep")
+def run_sensitivity_sweep(payload: Plan):
+    road = get_road(payload.scenario.road_id)
+    return sensitivity_sweep(road, payload.scenario.model_dump(), plan_data(payload, road))
 
 
 def save_road(spec):

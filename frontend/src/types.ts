@@ -575,6 +575,79 @@ export type Job<T> = {
   error?: string;
 };
 
+export type IrcAuditResult = {
+  road_id: string;
+  weather: Weather;
+  focus_chainage_m: number;
+  focus_radius_m: number | null;
+  focus_grade_pct: number;
+  approach_kmh: number;
+  safe_curve_kmh: number;
+  available_sight_m: number;
+  max_sight_compliant_kmh: number;
+  speed_sweep: {
+    speed_kmh: number;
+    ssd_car_m: number;
+    ssd_heavy_m: number;
+    available_sight_m: number;
+    margin_m: number;
+    min_safe_radius_m: number;
+    sight_compliant: boolean;
+    geometry_compliant: boolean;
+  }[];
+  weather_matrix: {
+    weather: Weather;
+    friction: number;
+    visibility_cap_m: number;
+    available_sight_m: number;
+    car_ssd_m: number;
+    heavy_ssd_m: number;
+    car_margin_m: number;
+    heavy_margin_m: number;
+  }[];
+  note: string;
+};
+
+export type AutoDesignResult = {
+  road_id: string;
+  budget: number;
+  plan: Intervention[];
+  placed: Simulation["interventions"];
+  rationale: {
+    id: string;
+    name: string;
+    at: number;
+    cost: number;
+    maintenance: number;
+    triggered_by: string;
+    reason: string;
+  }[];
+  install_cost: number;
+  annual_maintenance: number;
+  baseline_metrics: Record<string, number>;
+  treated_metrics: Record<string, number>;
+  disclaimer: string;
+};
+
+export type SensitivitySweepResult = {
+  road_id: string;
+  seed: number;
+  rows: {
+    stress_case: string;
+    baseline_contacts: number;
+    treated_contacts: number;
+    baseline_conflicts: number;
+    treated_conflicts: number;
+    baseline_stop_margin_m: number;
+    treated_stop_margin_m: number;
+    baseline_min_ttc_s: number | null;
+    treated_min_ttc_s: number | null;
+    baseline_loss: number;
+    treated_loss: number;
+  }[];
+  note: string;
+};
+
 export type CameraMode =
   | "Cinematic"
   | "Survey flyover"

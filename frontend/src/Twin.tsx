@@ -298,24 +298,24 @@ function Ground({
   useEffect(() => {
     const dummy = new THREE.Object3D();
     data.trees.forEach((tree, i) => {
-      dummy.position.set(tree.x, tree.y + tree.size * 0.63, tree.z);
-      dummy.rotation.set(tree.angle * 0.06, tree.angle, 0);
-      dummy.scale.set(tree.size * 0.39, tree.size * 0.44, tree.size * 0.32);
+      dummy.position.set(tree.x, tree.y + tree.size * 0.64, tree.z);
+      dummy.rotation.set(tree.angle * 0.04, tree.angle, 0);
+      dummy.scale.set(tree.size * 0.28, tree.size * 0.56, tree.size * 0.28);
       dummy.updateMatrix();
       tops.current?.setMatrixAt(i, dummy.matrix);
       const foliage = new THREE.Color(tree.color);
       tops.current?.setColorAt(i, foliage);
       dummy.position.set(
-        tree.x + tree.size * 0.14,
-        tree.y + tree.size * 0.42,
-        tree.z + tree.size * 0.16,
+        tree.x + tree.size * 0.06,
+        tree.y + tree.size * 0.38,
+        tree.z + tree.size * 0.06,
       );
-      dummy.scale.set(tree.size * 0.34, tree.size * 0.33, tree.size * 0.39);
+      dummy.scale.set(tree.size * 0.36, tree.size * 0.42, tree.size * 0.36);
       dummy.updateMatrix();
       understory.current?.setMatrixAt(i, dummy.matrix);
-      understory.current?.setColorAt(i, foliage.multiplyScalar(0.78));
-      dummy.position.set(tree.x, tree.y + tree.size * 0.25, tree.z);
-      dummy.scale.set(tree.size * 0.05, tree.size * 0.5, tree.size * 0.05);
+      understory.current?.setColorAt(i, foliage.clone().multiplyScalar(0.74));
+      dummy.position.set(tree.x, tree.y + tree.size * 0.2, tree.z);
+      dummy.scale.set(tree.size * 0.045, tree.size * 0.42, tree.size * 0.045);
       dummy.updateMatrix();
       trunks.current?.setMatrixAt(i, dummy.matrix);
     });
@@ -376,8 +376,8 @@ function Ground({
         castShadow={quality === "high"}
         receiveShadow
       >
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial roughness={0.94} flatShading />
+        <coneGeometry args={[1, 1.3, 6]} />
+        <meshStandardMaterial roughness={0.92} flatShading />
       </instancedMesh>
       {quality !== "low" && (
         <instancedMesh
@@ -385,8 +385,8 @@ function Ground({
           args={[undefined, undefined, data.trees.length]}
           receiveShadow
         >
-          <icosahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial roughness={0.95} flatShading />
+          <coneGeometry args={[1, 1.15, 6]} />
+          <meshStandardMaterial roughness={0.94} flatShading />
         </instancedMesh>
       )}
       <instancedMesh
@@ -1255,6 +1255,56 @@ function SurveyPin({
   );
 }
 
+function SkyDome({ weather }: { weather: Weather }) {
+  const palette = useMemo(() => {
+    if (weather === "night") {
+      return { top: new THREE.Color("#040913"), horizon: new THREE.Color("#0f1c30") };
+    }
+    if (weather === "rain") {
+      return { top: new THREE.Color("#253445"), horizon: new THREE.Color("#4e6170") };
+    }
+    if (weather === "fog") {
+      return { top: new THREE.Color("#6b7f8c"), horizon: new THREE.Color("#9db0b8") };
+    }
+    return { top: new THREE.Color("#1f3a56"), horizon: new THREE.Color("#7ea1ab") };
+  }, [weather]);
+
+  const uniforms = useMemo(
+    () => ({
+      uTop: { value: palette.top },
+      uHorizon: { value: palette.horizon },
+    }),
+    [palette],
+  );
+
+  return (
+    <mesh scale={[4800, 4800, 4800]}>
+      <sphereGeometry args={[1, 24, 16]} />
+      <shaderMaterial
+        side={THREE.BackSide}
+        depthWrite={false}
+        uniforms={uniforms}
+        vertexShader={`
+          varying vec3 vWorld;
+          void main() {
+            vWorld = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `}
+        fragmentShader={`
+          uniform vec3 uTop;
+          uniform vec3 uHorizon;
+          varying vec3 vWorld;
+          void main() {
+            float h = clamp(normalize(vWorld).y * 1.65, 0.0, 1.0);
+            gl_FragColor = vec4(mix(uHorizon, uTop, pow(h, 0.65)), 1.0);
+          }
+        `}
+      />
+    </mesh>
+  );
+}
+
 function Conflicts({
   road,
   simulation,
@@ -1272,7 +1322,13 @@ function Conflicts({
     if (!group.current) return;
     const time = usePlayback.getState().time;
     group.current.children.forEach((item, i) => {
-      item.visible = events[i].time <= time && time - events[i].time < 8;
+      const dt = time - events[i].time;
+      const active = dt >= 0 && dt < 8;
+      item.visible = active;
+      if (active) {
+        const pulse = 1 + 0.25 * Math.sin(dt * 5.2);
+        item.scale.set(pulse, pulse, 1);
+      }
     });
   });
   return (
@@ -1613,11 +1669,12 @@ export default function Twin({
           <fog
             attach="fog"
             args={[
-              night ? "#0f1c2e" : fog ? "#a9bdc4" : "#9db1aa",
-              fog ? 35 : 195,
-              fog ? 290 : 650,
+              night ? "#0d1828" : fog ? "#97acb4" : weather === "rain" ? "#4e6170" : "#7fa0aa",
+              fog ? 34 : 210,
+              fog ? 290 : 760,
             ]}
           />
+          <SkyDome weather={weather} />
           <ambientLight
             intensity={night ? 0.36 : 0.85}
             color={night ? "#7d9be6" : "#d5e8ec"}

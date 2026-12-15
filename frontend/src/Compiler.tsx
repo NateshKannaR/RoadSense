@@ -4,18 +4,26 @@ import {
   Crosshair,
   Dna,
   FileUp,
+  Gauge,
   MapPin,
   Mountain,
   Ruler,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   Line,
   LineChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -24,7 +32,7 @@ import {
 } from "recharts";
 import { api, decimal } from "./api";
 import { Empty, ErrorBanner, Panel } from "./components";
-import type { Analysis, Diagnostic, Road, Segment } from "./types";
+import type { Analysis, Diagnostic, IrcAuditResult, Road, Segment } from "./types";
 
 function GeographicMap({ road }: { road: Road }) {
   const target = useRef<HTMLDivElement>(null);
@@ -274,6 +282,17 @@ export default function Compiler({
   const [crossing, setCrossing] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [dnaChartMode, setDnaChartMode] = useState<"radar" | "bars">("radar");
+  const [ircAudit, setIrcAudit] = useState<IrcAuditResult>();
+
+  useEffect(() => {
+    const abort = new AbortController();
+    api<IrcAuditResult>(`/roads/${road.id}/irc-audit`, undefined, abort.signal)
+      .then(setIrcAudit)
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [road.id]);
+
   const selected = road.segments[Math.max(0, index)];
   const diagnostic =
     analysis?.diagnostics.find((d) => d.code === selectedCode) ??
@@ -354,6 +373,22 @@ export default function Compiler({
           icon={<Dna size={17} />}
           action={
             <div className="dna-badges">
+              <div className="segmented compact-seg">
+                <button
+                  type="button"
+                  className={dnaChartMode === "radar" ? "selected" : ""}
+                  onClick={() => setDnaChartMode("radar")}
+                >
+                  Radar
+                </button>
+                <button
+                  type="button"
+                  className={dnaChartMode === "bars" ? "selected" : ""}
+                  onClick={() => setDnaChartMode("bars")}
+                >
+                  Bars
+                </button>
+              </div>
               <span className={"severity-pill " + dna.risk_tier}>
                 Risk Index {dna.overall_risk_index}/100
               </span>
@@ -369,41 +404,77 @@ export default function Compiler({
         >
           <div className="dna-grid">
             <div className="dna-chart-wrap">
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart
-                  data={dna.axes}
-                  layout="vertical"
-                  margin={{ left: 10, right: 16, top: 4, bottom: 4 }}
-                >
-                  <CartesianGrid stroke="#2b3947" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    domain={[0, 100]}
-                    tick={{ fill: "#8797aa", fontSize: 10 }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="label"
-                    width={142}
-                    tick={{ fill: "#b7c4d4", fontSize: 11 }}
-                  />
-                  <Tooltip
-                    formatter={(value: unknown, _name, item) => [
-                      `${value}/100 · ${item.payload.value_label}`,
-                      "Risk Score",
-                    ]}
-                    contentStyle={{
-                      background: "#17212c",
-                      borderColor: "#3d4d60",
-                    }}
-                  />
-                  <Bar dataKey="score" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                    {dna.axes.map((entry) => (
-                      <Cell key={entry.key} fill={tierColor(entry.status)} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              {dnaChartMode === "radar" ? (
+                <ResponsiveContainer width="100%" height={280}>
+                  <RadarChart data={dna.axes} cx="50%" cy="50%" outerRadius="72%">
+                    <PolarGrid stroke="#2c3e50" />
+                    <PolarAngleAxis
+                      dataKey="label"
+                      tick={{ fill: "#b7c8da", fontSize: 10 }}
+                    />
+                    <PolarRadiusAxis
+                      angle={90}
+                      domain={[0, 100]}
+                      tick={{ fill: "#7a8da1", fontSize: 9 }}
+                    />
+                    <Radar
+                      name="Risk Score"
+                      dataKey="score"
+                      stroke="#38bdf8"
+                      fill="#38bdf8"
+                      fillOpacity={0.28}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                    <Tooltip
+                      formatter={(value: unknown, _name, item) => [
+                        `${value}/100 · ${item.payload.value_label}`,
+                        "Structural Risk",
+                      ]}
+                      contentStyle={{
+                        background: "#0f1722",
+                        borderColor: "#33485d",
+                      }}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart
+                    data={dna.axes}
+                    layout="vertical"
+                    margin={{ left: 10, right: 16, top: 4, bottom: 4 }}
+                  >
+                    <CartesianGrid stroke="#2b3947" horizontal={false} />
+                    <XAxis
+                      type="number"
+                      domain={[0, 100]}
+                      tick={{ fill: "#8797aa", fontSize: 10 }}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="label"
+                      width={158}
+                      tick={{ fill: "#b7c4d4", fontSize: 10 }}
+                    />
+                    <Tooltip
+                      formatter={(value: unknown, _name, item) => [
+                        `${value}/100 · ${item.payload.value_label}`,
+                        "Risk Score",
+                      ]}
+                      contentStyle={{
+                        background: "#0f1722",
+                        borderColor: "#3d4d60",
+                      }}
+                    />
+                    <Bar dataKey="score" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                      {dna.axes.map((entry) => (
+                        <Cell key={entry.key} fill={tierColor(entry.status)} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
             <div className="dna-axes-list">
               {dna.axes.map((axis) => (
@@ -577,7 +648,128 @@ export default function Compiler({
               {!road.quality.simple_alignment &&
                 " The input alignment intersects itself. Inspect the source line."}
             </p>
+            {dna && dna.segment_profile.length > 0 && (
+              <div className="dna-profile-chart">
+                <h3>Sight Distance (m) vs Braking Demand (m) Along Chainage</h3>
+                <ResponsiveContainer width="100%" height={175}>
+                  <AreaChart data={dna.segment_profile}>
+                    <CartesianGrid stroke="#263445" vertical={false} />
+                    <XAxis dataKey="s" minTickGap={30} tick={{ fill: "#8797aa", fontSize: 10 }} />
+                    <YAxis width={38} tick={{ fill: "#8797aa", fontSize: 10 }} />
+                    <Tooltip
+                      contentStyle={{ background: "#0f1722", borderColor: "#33485d" }}
+                    />
+                    <ReferenceLine
+                      x={Math.round(selected.s)}
+                      stroke="#a0aeb8"
+                      strokeDasharray="4 4"
+                    />
+                    <Area
+                      name="Available Sight (m)"
+                      type="monotone"
+                      dataKey="sight_m"
+                      stroke="#38bdf8"
+                      fill="#38bdf8"
+                      fillOpacity={0.14}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      name="Required Stopping (m)"
+                      type="monotone"
+                      dataKey="stopping_m"
+                      stroke="#f43f5e"
+                      fill="#f43f5e"
+                      fillOpacity={0.16}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </Panel>
+          {ircAudit && (
+            <Panel
+              title="IRC Speed-Envelope & Weather Friction Audit"
+              icon={<Gauge size={17} />}
+              action={
+                <span className="provenance-chip">
+                  Safe sight speed ≤ {ircAudit.max_sight_compliant_kmh} km/h
+                </span>
+              }
+            >
+              <div className="panel-body stack">
+                <div className="geometry-values">
+                  <div>
+                    Focus Radius
+                    <strong>
+                      {ircAudit.focus_radius_m != null ? `${ircAudit.focus_radius_m} m` : "—"}
+                    </strong>
+                  </div>
+                  <div>
+                    Safe Curve Speed
+                    <strong>{ircAudit.safe_curve_kmh} km/h</strong>
+                  </div>
+                  <div>
+                    Available Sight
+                    <strong>{ircAudit.available_sight_m} m</strong>
+                  </div>
+                  <div>
+                    Approach Speed
+                    <strong>{ircAudit.approach_kmh} km/h</strong>
+                  </div>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Design Speed</th>
+                        <th>Car SSD</th>
+                        <th>Heavy SSD</th>
+                        <th>Sight Margin</th>
+                        <th>Min Safe R</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ircAudit.speed_sweep.map((row) => (
+                        <tr key={row.speed_kmh}>
+                          <td>{row.speed_kmh} km/h</td>
+                          <td>{row.ssd_car_m} m</td>
+                          <td>{row.ssd_heavy_m} m</td>
+                          <td>
+                            {row.margin_m > 0 ? "+" : ""}
+                            {row.margin_m} m
+                          </td>
+                          <td>{row.min_safe_radius_m} m</td>
+                          <td>
+                            <span
+                              className={
+                                "severity-pill " +
+                                (row.geometry_compliant
+                                  ? "low"
+                                  : row.sight_compliant
+                                    ? "moderate"
+                                    : "critical")
+                              }
+                            >
+                              {row.geometry_compliant
+                                ? "Compliant"
+                                : row.sight_compliant
+                                  ? "Curve tight"
+                                  : "SSD deficit"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="panel-note">{ircAudit.note}</p>
+              </div>
+            </Panel>
+          )}
           <Panel title="Import or Define a Road" icon={<FileUp size={17} />}>
             {canSave ? (
               <form className="panel-body stack" onSubmit={submit}>

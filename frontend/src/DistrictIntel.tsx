@@ -64,6 +64,7 @@ export function DistrictIntelligence({
     "all",
   );
   const [search, setSearch] = useState("");
+  const [networkView, setNetworkView] = useState<"spatial" | "cards">("spatial");
   const [importFile, setImportFile] = useState<File>();
   const [importName, setImportName] = useState("");
   const [busyImport, setBusyImport] = useState(false);
@@ -229,14 +230,32 @@ export function DistrictIntelligence({
             title="Regional Road Network Overview"
             icon={<Globe2 size={17} />}
             action={
-              <input
-                type="search"
-                className="compact-search"
-                placeholder="Filter corridors or codes…"
-                aria-label="Filter district corridors"
-                value={search}
-                onChange={(e) => setSearch(e.currentTarget.value)}
-              />
+              <div className="button-row">
+                <div className="segmented compact-seg">
+                  <button
+                    type="button"
+                    className={networkView === "spatial" ? "selected" : ""}
+                    onClick={() => setNetworkView("spatial")}
+                  >
+                    Spatial Canvas
+                  </button>
+                  <button
+                    type="button"
+                    className={networkView === "cards" ? "selected" : ""}
+                    onClick={() => setNetworkView("cards")}
+                  >
+                    Grid Cards
+                  </button>
+                </div>
+                <input
+                  type="search"
+                  className="compact-search"
+                  placeholder="Filter corridors or codes…"
+                  aria-label="Filter district corridors"
+                  value={search}
+                  onChange={(e) => setSearch(e.currentTarget.value)}
+                />
+              </div>
             }
           >
             <div className="district-filters">
@@ -284,6 +303,101 @@ export function DistrictIntelligence({
                 </select>
               </label>
             </div>
+            {networkView === "spatial" && filtered.length > 0 && (
+              <div className="district-spatial-shell">
+                <svg
+                  className="district-spatial-map"
+                  viewBox="0 0 900 420"
+                  role="img"
+                  aria-label="Interactive regional corridor network canvas"
+                >
+                  <defs>
+                    <pattern id="dist-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="0.7" />
+                    </pattern>
+                  </defs>
+                  <rect width="900" height="420" fill="#091019" />
+                  <rect width="900" height="420" fill="url(#dist-grid)" />
+                  {filtered.map((corridor, idx) => {
+                    const cols = Math.min(2, Math.max(1, filtered.length));
+                    const rows = Math.ceil(filtered.length / cols);
+                    const cellW = 900 / cols;
+                    const cellH = 420 / Math.max(1, rows);
+                    const cx0 = (idx % cols) * cellW;
+                    const cy0 = Math.floor(idx / cols) * cellH;
+                    const xs = corridor.preview.map((p) => p[0]);
+                    const zs = corridor.preview.map((p) => p[1]);
+                    const minX = Math.min(...xs);
+                    const maxX = Math.max(...xs);
+                    const minZ = Math.min(...zs);
+                    const maxZ = Math.max(...zs);
+                    const spanX = Math.max(20, maxX - minX);
+                    const spanZ = Math.max(20, maxZ - minZ);
+                    const padX = 34;
+                    const topHeader = 64;
+                    const padBot = 26;
+                    const scale = Math.min(
+                      (cellW - padX * 2) / spanX,
+                      (cellH - topHeader - padBot) / spanZ,
+                    );
+                    const mapped = corridor.preview.map((p) => {
+                      const px = cx0 + cellW / 2 + (p[0] - (minX + maxX) / 2) * scale;
+                      const py =
+                        cy0 +
+                        topHeader +
+                        (cellH - topHeader - padBot) / 2 +
+                        (p[1] - (minZ + maxZ) / 2) * scale;
+                      return `${px.toFixed(1)},${py.toFixed(1)}`;
+                    });
+                    const midPt = mapped[Math.floor(mapped.length / 2)].split(",").map(Number);
+                    const isSel = inspected?.id === corridor.id;
+                    const col = tierColor(corridor.risk_tier);
+                    return (
+                      <g
+                        key={corridor.id}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => setSelectedId(corridor.id)}
+                      >
+                        <rect
+                          x={cx0 + 10}
+                          y={cy0 + 10}
+                          width={cellW - 20}
+                          height={cellH - 20}
+                          rx={10}
+                          fill={isSel ? "rgba(56, 189, 248, 0.08)" : "rgba(15, 23, 34, 0.58)"}
+                          stroke={isSel ? "#38bdf8" : "rgba(148,163,184,0.16)"}
+                          strokeWidth={isSel ? 1.5 : 1}
+                        />
+                        <polyline
+                          points={mapped.join(" ")}
+                          fill="none"
+                          stroke={col}
+                          strokeOpacity={0.25}
+                          strokeWidth={14}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <polyline
+                          points={mapped.join(" ")}
+                          fill="none"
+                          stroke={col}
+                          strokeWidth={isSel ? 4.5 : 3.2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx={midPt[0]} cy={midPt[1]} r={isSel ? 7 : 5} fill={col} stroke="#091019" strokeWidth={2} />
+                        <text x={cx0 + 22} y={cy0 + 32} fill="#e2ecf6" fontSize="12" fontWeight="700">
+                          #{corridor.priority_rank} · {corridor.name}
+                        </text>
+                        <text x={cx0 + 22} y={cy0 + 48} fill="#8ea4bb" fontSize="10">
+                          {corridor.provenance_type === "synthetic" ? "Synthetic scenario" : "Imported map"} · Risk {corridor.overall_risk_index}/100 · {Math.round(corridor.completeness * 100)}% data
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            )}
             <div className="district-canvas-grid">
               {filtered.map((corridor) => {
                 const xs = corridor.preview.map((p) => p[0]);
@@ -1120,8 +1234,14 @@ export function JudgeMode({
     DEMO_STEPS.find((s) => elapsed >= s.startSec && elapsed < s.endSec) ??
     DEMO_STEPS[DEMO_STEPS.length - 1];
 
+  useEffect(() => {
+    if (running) {
+      onNavigate(activeStep.page);
+    }
+  }, [activeStep.id, running, onNavigate, activeStep.page]);
+
   return (
-    <div className="judge-overlay" role="dialog" aria-label="Judge Mode 2-Minute Demonstration">
+    <div className="judge-dock" role="dialog" aria-label="Judge Mode 2-Minute Demonstration">
       <div className="judge-card panel">
         <div className="panel-head">
           <div>

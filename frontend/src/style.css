@@ -2087,6 +2087,10 @@ html[data-motion="reduced"] *::after {
   opacity: 0.8;
 }
 
+.palette-overlay {
+  align-items: start;
+  padding-top: 12vh;
+}
 .palette-modal {
   width: min(640px, 94vw);
   max-height: 78vh;

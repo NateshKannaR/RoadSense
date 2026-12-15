@@ -305,8 +305,8 @@ export default function App() {
   const navigate = useCallback((id: string) => {
     setDrawer(false);
     setPaletteOpen(false);
-    if (id === route()) return;
-    window.location.hash = id;
+    setPage(id);
+    if (id !== route()) window.location.hash = id;
   }, []);
   useEffect(() => {
     function changed() {
@@ -889,7 +889,7 @@ export default function App() {
 
       {paletteOpen && (
         <div
-          className="modal-overlay"
+          className="modal-overlay palette-overlay"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setPaletteOpen(false);
           }}

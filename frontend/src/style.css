@@ -1,19 +1,19 @@
 @import "tailwindcss/utilities.css";
 :root {
   font-family: "DM Sans Variable", Inter, system-ui, sans-serif;
-  background: radial-gradient(circle at 18% 0%, #0f1b2e 0%, #070b11 55%, #05080d 100%);
-  color: #e9f1fa;
+  background: radial-gradient(circle at 22% -10%, #102036 0%, #060a12 48%, #04070d 100%);
+  color: #edf4fc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #070b11;
-  --sidebar: rgba(11, 16, 25, 0.88);
-  --panel: rgba(16, 23, 34, 0.78);
-  --panel-deep: rgba(10, 15, 24, 0.85);
-  --border: rgba(148, 163, 184, 0.16);
-  --border-soft: rgba(148, 163, 184, 0.1);
-  --text: #edf4fc;
-  --muted: #93a6bd;
-  --faint: #6c8098;
+  --bg: #05080f;
+  --sidebar: rgba(8, 12, 20, 0.9);
+  --panel: rgba(13, 20, 31, 0.78);
+  --panel-deep: rgba(8, 13, 22, 0.88);
+  --border: rgba(148, 163, 184, 0.14);
+  --border-soft: rgba(148, 163, 184, 0.08);
+  --text: #eef5fd;
+  --muted: #8da2b9;
+  --faint: #617791;
   --cyan: #38bdf8;
   --amber: #f59e0b;
   --red: #f43f5e;
@@ -305,40 +305,44 @@ svg {
 }
 main {
   min-width: 0;
-  padding: 18px 22px 28px;
+  padding: 14px 20px 24px;
   width: 100%;
-  max-width: 1840px;
+  max-width: 1880px;
   margin: 0 auto;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
 }
 .page-overline {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   color: #38bdf8;
-  font: 600 9.5px/1.2 var(--mono);
-  letter-spacing: 0.12em;
-  margin-bottom: 4px;
+  font: 600 9px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  margin-bottom: 2px;
 }
 .page-overline svg {
   color: #38bdf8;
 }
 h1 {
-  font: 800 clamp(22px, 2.2vw, 29px)/1.15 var(--heading);
+  font: 800 clamp(21px, 1.9vw, 26px)/1.15 var(--heading);
   letter-spacing: -0.03em;
   color: #f4f8fd;
 }
 .page-header p {
-  color: #8fa3ba;
-  font-size: 12.5px;
-  margin-top: 4px;
-  line-height: 1.45;
+  color: #879bb3;
+  font-size: 12px;
+  margin-top: 2px;
+  line-height: 1.4;
 }
 .page-actions,
 .button-row {
@@ -484,9 +488,15 @@ h1 {
 }
 .mission-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 285px;
-  gap: 13px;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 12px;
   align-items: start;
+}
+.mission-grid.cinema {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mission-grid.cinema .scene {
+  height: clamp(460px, 60vh, 720px);
 }
 .workspace-columns {
   display: grid;
@@ -503,10 +513,24 @@ h1 {
   gap: 13px;
 }
 .metric {
-  padding: 11px 14px;
-  min-height: 86px;
+  padding: 10px 13px;
+  min-height: 80px;
   position: relative;
   overflow: hidden;
+}
+.metric-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.metric-meta {
+  min-width: 0;
+}
+.metric-ring-wrap {
+  flex: none;
+  display: grid;
+  place-items: center;
 }
 .metric::before {
   content: "";
@@ -515,7 +539,16 @@ h1 {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.5), transparent);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.55), transparent);
+}
+.metric.tone-red::before {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.72), transparent);
+}
+.metric.tone-amber::before {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.72), transparent);
+}
+.metric.tone-slate::before {
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.65), transparent);
 }
 .metric-header {
   display: flex;
@@ -937,12 +970,48 @@ h1 {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 39px;
-  padding: 5px 4px;
+  min-height: 44px;
+  padding: 6px 5px;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #283545;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 6px;
   text-align: left;
+  transition: background-color 120ms ease;
+}
+.vehicle-info-col {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.speed-bar-track {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+}
+.speed-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 120ms linear;
+}
+.brake-tag {
+  color: #fb7185 !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.nav-badge {
+  margin-left: auto;
+  font: 700 10px/1 var(--mono);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.16);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.34);
 }
 .vehicle-row:hover {
   background: rgba(103, 208, 232, 0.08);
@@ -1094,30 +1163,32 @@ h1 {
   font-size: 10px;
 }
 .timeline-list {
-  max-height: 180px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 6px;
+  max-height: 165px;
   overflow: auto;
-  padding: 1px 11px 4px;
+  padding: 10px 12px;
 }
 .event-row {
   display: grid;
-  grid-template-columns: 44px 7px minmax(0, 1fr) 65px;
-  gap: 8px;
+  grid-template-columns: 42px 7px minmax(0, 1fr) 56px;
+  gap: 7px;
   align-items: center;
-  background: transparent;
+  background: rgba(14, 22, 34, 0.72);
   width: 100%;
-  border: 0;
-  border-bottom: 1px solid #283747;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
   text-align: left;
   min-height: 32px;
   font-size: 11px;
-  padding: 0 4px;
+  padding: 4px 8px;
   color: #d7e4f0;
-}
-.event-row:last-child {
-  border-bottom: 0;
+  transition: border-color 120ms ease, background-color 120ms ease;
 }
 .event-row:hover {
-  background: #243341;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.32);
 }
 .event-time,
 .event-row small {
@@ -1758,7 +1829,10 @@ progress {
     gap: 7px;
   }
   .metric {
-    min-height: 88px;
+    min-height: 82px;
+  }
+  .metric-ring-wrap {
+    display: none;
   }
   .mission-grid > .stack:nth-child(2) {
     display: flex;

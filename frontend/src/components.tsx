@@ -120,6 +120,62 @@ export function ErrorBanner({
   );
 }
 
+export function RadialArc({
+  value,
+  max = 100,
+  tone = "cyan",
+  size = 44,
+}: {
+  value: number | null | undefined;
+  max?: number;
+  tone?: string;
+  size?: number;
+}) {
+  const pct =
+    value == null ? 0 : Math.max(0, Math.min(1, value / Math.max(1, max)));
+  const r = (size - 7) / 2;
+  const circ = 2 * Math.PI * r;
+  const color =
+    tone === "red"
+      ? "#f43f5e"
+      : tone === "amber"
+        ? "#f59e0b"
+        : tone === "blue"
+          ? "#60a5fa"
+          : tone === "slate"
+            ? "#34d399"
+            : "#38bdf8";
+  return (
+    <svg
+      className="radial-arc"
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="rgba(148,163,184,0.16)"
+        strokeWidth="3.5"
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeDasharray={`${pct * circ} ${circ}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
+  );
+}
+
 export function Metric({
   label,
   value,
@@ -127,6 +183,7 @@ export function Metric({
   detail,
   icon,
   tone = "cyan",
+  progress,
 }: {
   label: string;
   value: string | number;
@@ -134,18 +191,28 @@ export function Metric({
   detail: string;
   icon: ReactNode;
   tone?: string;
+  progress?: number;
 }) {
   return (
-    <section className="metric panel">
-      <div className="metric-header">
-        <span className={"metric-icon " + tone}>{icon}</span>
-        <h2>{label}</h2>
+    <section className={"metric panel tone-" + tone}>
+      <div className="metric-main">
+        <div className="metric-meta">
+          <div className="metric-header">
+            <span className={"metric-icon " + tone}>{icon}</span>
+            <h2>{label}</h2>
+          </div>
+          <div className={"metric-value " + tone}>
+            {value}
+            {unit && <small>{unit}</small>}
+          </div>
+          <p>{detail}</p>
+        </div>
+        {progress !== undefined && (
+          <div className="metric-ring-wrap">
+            <RadialArc value={progress} max={100} tone={tone} size={46} />
+          </div>
+        )}
       </div>
-      <div className={"metric-value " + tone}>
-        {value}
-        {unit && <small>{unit}</small>}
-      </div>
-      <p>{detail}</p>
     </section>
   );
 }
@@ -675,9 +742,11 @@ export function Telemetry({
         </div>
       </div>
       <div className="vehicle-table">
-        {simulation?.vehicles.map((v, i) => {
+        {simulation?.vehicles.map((v) => {
           const state = frame?.vehicles.find((item) => item.id === v.id);
           const isSel = inspectedVehicle === v.id;
+          const speedKmh = state?.exited ? 0 : (state?.v ?? 0) * 3.6;
+          const pct = Math.min(100, Math.round((speedKmh / 80) * 100));
           return (
             <button
               type="button"
@@ -686,22 +755,24 @@ export function Telemetry({
               onClick={() => onInspectVehicle?.(v.id)}
             >
               <i style={{ background: v.color }} />
-              <span>
+              <span className="vehicle-info-col">
                 <strong>{v.kind}</strong>
                 <small>
                   {v.id} · {v.direction === 1 ? "Outbound" : "Inbound"}
                 </small>
+                <span className="speed-bar-track" aria-hidden="true">
+                  <span
+                    className={"speed-bar-fill" + (state?.brake ? " braking" : "")}
+                    style={{ width: `${pct}%`, background: state?.brake ? "#f43f5e" : v.color }}
+                  />
+                </span>
               </span>
-              <div>
-                <strong>
-                  {state?.exited ? "—" : decimal((state?.v ?? 0) * 3.6, 0)}
-                </strong>
-                <small>{state?.brake ? "braking" : "km/h"}</small>
+              <div className="vehicle-speed-col">
+                <strong>{state?.exited ? "—" : decimal(speedKmh, 0)}</strong>
+                <small className={state?.brake ? "brake-tag" : ""}>
+                  {state?.brake ? "BRAKE" : "km/h"}
+                </small>
               </div>
-              <span
-                className={"tiny-line line-" + (i % 4)}
-                style={{ color: v.color }}
-              />
             </button>
           );
         }) || <Empty>Loading vehicle telemetry…</Empty>}
@@ -1022,6 +1093,14 @@ export function MissionMetrics({
   const critical = analysis?.diagnostics.filter(
     (d) => d.severity === "critical",
   ).length;
+  const riskScore = dna?.overall_risk_index;
+  const speedRatio = analysis
+    ? Math.min(100, (analysis.guidance_kmh / Math.max(1, analysis.approach_kmh)) * 100)
+    : undefined;
+  const sightRatio = analysis
+    ? Math.min(100, (analysis.sight_m / Math.max(1, analysis.stopping_m)) * 100)
+    : undefined;
+  const completenessPct = road ? Math.round(road.quality.completeness * 100) : undefined;
   return (
     <div className="metrics-grid">
       <Metric
@@ -1030,6 +1109,7 @@ export function MissionMetrics({
         label="Road DNA Risk"
         value={dna ? decimal(dna.overall_risk_index, 0) : "—"}
         unit="/ 100"
+        progress={riskScore}
         detail={
           critical == null
             ? "Structural screening"
@@ -1041,11 +1121,14 @@ export function MissionMetrics({
         label="Curve guidance"
         value={decimal(analysis?.guidance_kmh, 0)}
         unit="km/h"
+        progress={speedRatio}
         detail={`vs ${decimal(analysis?.approach_kmh, 0)} km/h approach`}
       />
       <Metric
         icon={<Focus size={17} />}
-        tone="blue"
+        tone={
+          analysis && analysis.sight_m < analysis.stopping_m ? "amber" : "blue"
+        }
         label="Sight vs Stopping"
         value={
           analysis
@@ -1053,13 +1136,15 @@ export function MissionMetrics({
             : "—"
         }
         unit="m"
+        progress={sightRatio}
         detail="Focus preview vs braking distance"
       />
       <Metric
         icon={<Radio size={17} />}
         tone="slate"
         label="Data completeness"
-        value={road ? Math.round(road.quality.completeness * 100) + "%" : "—"}
+        value={completenessPct != null ? completenessPct + "%" : "—"}
+        progress={completenessPct}
         detail={
           road?.quality.missing.length
             ? road.quality.missing.join(", ") + " missing"

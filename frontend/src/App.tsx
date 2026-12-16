@@ -237,6 +237,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [judgeMode, setJudgeMode] = useState(false);
+  const [hudVisible, setHudVisible] = useState(true);
 
   const [page, setPage] = useState(route),
     [drawer, setDrawer] = useState(false),
@@ -604,6 +605,11 @@ export default function App() {
                     >
                       <item.icon size={17} />
                       {!sidebarCollapsed && <span>{item.label}</span>}
+                      {!sidebarCollapsed &&
+                        item.id === "road-compiler" &&
+                        analysis?.diagnostics.length ? (
+                        <span className="nav-badge">{analysis.diagnostics.length}</span>
+                      ) : null}
                       {!sidebarCollapsed && page === item.id && (
                         <ChevronRight size={14} className="nav-arrow" />
                       )}
@@ -675,6 +681,16 @@ export default function App() {
                 <Settings2 size={17} />
                 <span>Scenario</span>
               </button>
+              {page === "mission-control" && (
+                <button
+                  type="button"
+                  className={"button" + (!hudVisible ? " primary" : "")}
+                  onClick={() => setHudVisible(!hudVisible)}
+                  title="Toggle Mission Control telemetry wing"
+                >
+                  <span>{hudVisible ? "Cinema mode" : "Show telemetry"}</span>
+                </button>
+              )}
             </div>
           </div>
           {error && (
@@ -695,7 +711,7 @@ export default function App() {
           {page === "mission-control" && (
             <div className="stack mission">
               <MissionMetrics analysis={analysis} road={road} />
-              <div className="mission-grid">
+              <div className={"mission-grid" + (!hudVisible ? " cinema" : "")}>
                 <div className="stack">
                   {road ? (
                     <Stage
@@ -723,39 +739,41 @@ export default function App() {
                     onReplay={() => openReplay()}
                   />
                 </div>
-                <div className="stack">
-                  <Telemetry
-                    simulation={baseline}
-                    scenario={scenario}
-                    inspectedVehicle={inspectedVehicle}
-                    onInspectVehicle={(id) =>
-                      setInspectedVehicle((cur) => (cur === id ? "" : id))
-                    }
-                  />
-                  <Hazards analysis={analysis} onOpen={openCompiler} />
-                  <Panel
-                    title="Intervention Status"
-                    icon={<ClipboardList size={17} />}
-                  >
-                    <div className="intervention-state">
-                      <span className="status-dot" />
-                      <div>
-                        <strong>Baseline active</strong>
-                        <p>
-                          {candidate.length} studio items staged ·{" "}
-                          {optimised ? "MILP plan ready" : "No MILP run yet"}
-                        </p>
+                {hudVisible && (
+                  <div className="stack mission-wing">
+                    <Telemetry
+                      simulation={baseline}
+                      scenario={scenario}
+                      inspectedVehicle={inspectedVehicle}
+                      onInspectVehicle={(id) =>
+                        setInspectedVehicle((cur) => (cur === id ? "" : id))
+                      }
+                    />
+                    <Hazards analysis={analysis} onOpen={openCompiler} />
+                    <Panel
+                      title="Intervention Status"
+                      icon={<ClipboardList size={17} />}
+                    >
+                      <div className="intervention-state">
+                        <span className="status-dot" />
+                        <div>
+                          <strong>Baseline active</strong>
+                          <p>
+                            {candidate.length} studio items staged ·{" "}
+                            {optimised ? "MILP plan ready" : "No MILP run yet"}
+                          </p>
+                        </div>
+                        <button
+                          className="icon bare"
+                          aria-label="Open Intervention Studio"
+                          onClick={() => navigate("intervention-studio")}
+                        >
+                          <ArrowRight size={16} />
+                        </button>
                       </div>
-                      <button
-                        className="icon bare"
-                        aria-label="Open Intervention Studio"
-                        onClick={() => navigate("intervention-studio")}
-                      >
-                        <ArrowRight size={16} />
-                      </button>
-                    </div>
-                  </Panel>
-                </div>
+                    </Panel>
+                  </div>
+                )}
               </div>
             </div>
           )}

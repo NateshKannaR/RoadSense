@@ -92,11 +92,12 @@ svg {
   position: sticky;
   top: 0;
   z-index: 12;
-  padding: 0 22px 0 20px;
-  gap: 20px;
+  padding: 0 20px 0 18px;
+  gap: 16px;
 }
 .brand {
-  min-width: 170px;
+  width: 196px;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -510,11 +511,16 @@ h1 {
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 13px;
+  gap: 12px;
+  align-items: stretch;
 }
 .metric {
-  padding: 10px 13px;
-  min-height: 80px;
+  padding: 12px 14px;
+  min-height: 92px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   position: relative;
   overflow: hidden;
 }
@@ -620,6 +626,9 @@ h1 {
   font-size: 10.5px;
   color: #9eacc0;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .icon {
   display: grid;
@@ -680,7 +689,7 @@ h1 {
 .scene {
   position: relative;
   isolation: isolate;
-  height: clamp(390px, 46vw, 575px);
+  height: clamp(355px, 39vw, 470px);
   overflow: hidden;
   background: #0d1724;
 }
@@ -691,7 +700,7 @@ h1 {
   height: 100%;
 }
 .stage-compact .scene {
-  height: clamp(260px, 28vw, 395px);
+  height: clamp(235px, 23vw, 310px);
   border-radius: 0 0 7px 7px;
 }
 .stage-expanded {
@@ -2258,24 +2267,27 @@ html[data-theme="light"] .disclaimer-banner {
 }
 .dna-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 14px;
   padding: 14px;
+  align-items: center;
 }
 .dna-axes-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
-  align-content: start;
+  align-items: stretch;
 }
 .dna-axis-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 60px;
   padding: 8px 10px;
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--panel-deep);
 }
 .dna-axis-item strong {
@@ -2390,13 +2402,26 @@ html[data-theme="light"] .disclaimer-banner {
 }
 .compact-search {
   min-height: 30px;
-  width: 155px;
+  width: 185px;
   padding: 0 9px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--panel-deep);
   color: inherit;
   font-size: 11.5px;
+}
+input[type="file"]::file-selector-button {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 6px;
+  padding: 4px 9px;
+  margin-right: 10px;
+  font: 600 11px/1.2 var(--heading);
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover {
+  background: rgba(56, 189, 248, 0.25);
 }
 
 .vehicle-hud {
@@ -2614,17 +2639,18 @@ html[data-theme="light"] .disclaimer-banner {
 }
 .hud-quick-layers {
   position: absolute;
-  bottom: 50px;
-  left: 12px;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 3px;
   border-radius: 8px;
-  background: rgba(8, 13, 21, 0.8);
+  background: rgba(8, 13, 21, 0.84);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.22);
 }
 .compact-seg {
   padding: 2px;
@@ -2634,12 +2660,11 @@ html[data-theme="light"] .disclaimer-banner {
   font-size: 11px;
 }
 .district-spatial-shell {
-  padding: 10px 14px 4px;
+  padding: 12px 14px 14px;
 }
 .district-spatial-map {
   width: 100%;
   height: auto;
-  max-height: 340px;
   border-radius: 10px;
   border: 1px solid var(--border);
   display: block;
@@ -2686,6 +2711,11 @@ html[data-theme="light"] .disclaimer-banner {
 }
 .tone-cyan {
   color: #38bdf8;
+}
+@media (max-width: 1220px) {
+  .hud-quick-layers {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
   .hud-pills,

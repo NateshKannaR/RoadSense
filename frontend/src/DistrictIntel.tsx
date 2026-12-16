@@ -335,162 +335,172 @@ export function DistrictIntelligence({
                 </select>
               </label>
             </div>
-            {networkView === "spatial" && filtered.length > 0 && (
-              <div className="district-spatial-shell">
-                <svg
-                  className="district-spatial-map"
-                  viewBox="0 0 900 420"
-                  role="img"
-                  aria-label="Interactive regional corridor network canvas"
-                >
-                  <defs>
-                    <pattern id="dist-grid" width="36" height="36" patternUnits="userSpaceOnUse">
-                      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="0.7" />
-                    </pattern>
-                  </defs>
-                  <rect width="900" height="420" fill="#091019" />
-                  <rect width="900" height="420" fill="url(#dist-grid)" />
-                  {filtered.map((corridor, idx) => {
+            {networkView === "spatial" ? (
+              filtered.length > 0 ? (
+                <div className="district-spatial-shell">
+                  {(() => {
                     const cols = Math.min(2, Math.max(1, filtered.length));
                     const rows = Math.ceil(filtered.length / cols);
-                    const cellW = 900 / cols;
-                    const cellH = 420 / Math.max(1, rows);
-                    const cx0 = (idx % cols) * cellW;
-                    const cy0 = Math.floor(idx / cols) * cellH;
-                    const xs = corridor.preview.map((p) => p[0]);
-                    const zs = corridor.preview.map((p) => p[1]);
-                    const minX = Math.min(...xs);
-                    const maxX = Math.max(...xs);
-                    const minZ = Math.min(...zs);
-                    const maxZ = Math.max(...zs);
-                    const spanX = Math.max(20, maxX - minX);
-                    const spanZ = Math.max(20, maxZ - minZ);
-                    const padX = 34;
-                    const topHeader = 64;
-                    const padBot = 26;
-                    const scale = Math.min(
-                      (cellW - padX * 2) / spanX,
-                      (cellH - topHeader - padBot) / spanZ,
-                    );
-                    const mapped = corridor.preview.map((p) => {
-                      const px = cx0 + cellW / 2 + (p[0] - (minX + maxX) / 2) * scale;
-                      const py =
-                        cy0 +
-                        topHeader +
-                        (cellH - topHeader - padBot) / 2 +
-                        (p[1] - (minZ + maxZ) / 2) * scale;
-                      return `${px.toFixed(1)},${py.toFixed(1)}`;
-                    });
-                    const midPt = mapped[Math.floor(mapped.length / 2)].split(",").map(Number);
-                    const isSel = inspected?.id === corridor.id;
-                    const col = tierColor(corridor.risk_tier);
+                    const svgH = Math.max(320, rows * 138);
                     return (
-                      <g
-                        key={corridor.id}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => setSelectedId(corridor.id)}
+                      <svg
+                        className="district-spatial-map"
+                        viewBox={`0 0 900 ${svgH}`}
+                        role="img"
+                        aria-label="Interactive regional corridor network canvas"
                       >
-                        <rect
-                          x={cx0 + 10}
-                          y={cy0 + 10}
-                          width={cellW - 20}
-                          height={cellH - 20}
-                          rx={10}
-                          fill={isSel ? "rgba(56, 189, 248, 0.08)" : "rgba(15, 23, 34, 0.58)"}
-                          stroke={isSel ? "#38bdf8" : "rgba(148,163,184,0.16)"}
-                          strokeWidth={isSel ? 1.5 : 1}
-                        />
-                        <polyline
-                          points={mapped.join(" ")}
-                          fill="none"
-                          stroke={col}
-                          strokeOpacity={0.25}
-                          strokeWidth={14}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        <polyline
-                          points={mapped.join(" ")}
-                          fill="none"
-                          stroke={col}
-                          strokeWidth={isSel ? 4.5 : 3.2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        <circle cx={midPt[0]} cy={midPt[1]} r={isSel ? 7 : 5} fill={col} stroke="#091019" strokeWidth={2} />
-                        <text x={cx0 + 22} y={cy0 + 32} fill="#e2ecf6" fontSize="12" fontWeight="700">
-                          #{corridor.priority_rank} · {corridor.name}
-                        </text>
-                        <text x={cx0 + 22} y={cy0 + 48} fill="#8ea4bb" fontSize="10">
-                          {corridor.provenance_type === "synthetic" ? "Synthetic scenario" : "Imported map"} · Risk {corridor.overall_risk_index}/100 · {Math.round(corridor.completeness * 100)}% data
-                        </text>
-                      </g>
+                        <defs>
+                          <pattern id="dist-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                            <path d="M 36 0 L 0 0 0 36" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="0.7" />
+                          </pattern>
+                        </defs>
+                        <rect width="900" height={svgH} fill="#091019" />
+                        <rect width="900" height={svgH} fill="url(#dist-grid)" />
+                        {filtered.map((corridor, idx) => {
+                          const cellW = 900 / cols;
+                          const cellH = svgH / Math.max(1, rows);
+                          const cx0 = (idx % cols) * cellW;
+                          const cy0 = Math.floor(idx / cols) * cellH;
+                          const xs = corridor.preview.map((p) => p[0]);
+                          const zs = corridor.preview.map((p) => p[1]);
+                          const minX = Math.min(...xs);
+                          const maxX = Math.max(...xs);
+                          const minZ = Math.min(...zs);
+                          const maxZ = Math.max(...zs);
+                          const spanX = Math.max(20, maxX - minX);
+                          const spanZ = Math.max(20, maxZ - minZ);
+                          const padX = 34;
+                          const topHeader = 58;
+                          const padBot = 20;
+                          const scale = Math.min(
+                            (cellW - padX * 2) / spanX,
+                            (cellH - topHeader - padBot) / spanZ,
+                          );
+                          const mapped = corridor.preview.map((p) => {
+                            const px = cx0 + cellW / 2 + (p[0] - (minX + maxX) / 2) * scale;
+                            const py =
+                              cy0 +
+                              topHeader +
+                              (cellH - topHeader - padBot) / 2 +
+                              (p[1] - (minZ + maxZ) / 2) * scale;
+                            return `${px.toFixed(1)},${py.toFixed(1)}`;
+                          });
+                          const midPt = mapped[Math.floor(mapped.length / 2)].split(",").map(Number);
+                          const isSel = inspected?.id === corridor.id;
+                          const col = tierColor(corridor.risk_tier);
+                          return (
+                            <g
+                              key={corridor.id}
+                              style={{ cursor: "pointer" }}
+                              onClick={() => setSelectedId(corridor.id)}
+                            >
+                              <rect
+                                x={cx0 + 8}
+                                y={cy0 + 8}
+                                width={cellW - 16}
+                                height={cellH - 16}
+                                rx={10}
+                                fill={isSel ? "rgba(56, 189, 248, 0.08)" : "rgba(15, 23, 34, 0.58)"}
+                                stroke={isSel ? "#38bdf8" : "rgba(148,163,184,0.16)"}
+                                strokeWidth={isSel ? 1.5 : 1}
+                              />
+                              <polyline
+                                points={mapped.join(" ")}
+                                fill="none"
+                                stroke={col}
+                                strokeOpacity={0.22}
+                                strokeWidth={13}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <polyline
+                                points={mapped.join(" ")}
+                                fill="none"
+                                stroke={col}
+                                strokeWidth={isSel ? 4 : 3}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <circle cx={midPt[0]} cy={midPt[1]} r={isSel ? 6.5 : 4.5} fill={col} stroke="#091019" strokeWidth={2} />
+                              <text x={cx0 + 20} y={cy0 + 29} fill="#e2ecf6" fontSize="12" fontWeight="700">
+                                #{corridor.priority_rank} · {corridor.name}
+                              </text>
+                              <text x={cx0 + 20} y={cy0 + 45} fill="#8ea4bb" fontSize="10">
+                                {corridor.provenance_type === "synthetic" ? "Synthetic scenario" : "OpenStreetMap + DEM"} · Risk {corridor.overall_risk_index}/100 · {Math.round(corridor.completeness * 100)}% data
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
                     );
-                  })}
-                </svg>
+                  })()}
+                </div>
+              ) : (
+                <Empty>No corridors match the active district filters.</Empty>
+              )
+            ) : (
+              <div className="district-canvas-grid">
+                {filtered.map((corridor) => {
+                  const xs = corridor.preview.map((p) => p[0]);
+                  const zs = corridor.preview.map((p) => p[1]);
+                  const xMin = Math.min(...xs) - 18;
+                  const zMin = Math.min(...zs) - 18;
+                  const w = Math.max(40, Math.max(...xs) - xMin + 18);
+                  const h = Math.max(40, Math.max(...zs) - zMin + 18);
+                  const pts = corridor.preview
+                    .map((p) => `${p[0]},${p[1]}`)
+                    .join(" ");
+                  const isSel = inspected?.id === corridor.id;
+                  return (
+                    <button
+                      type="button"
+                      key={corridor.id}
+                      className={
+                        "corridor-card" + (isSel ? " selected" : "")
+                      }
+                      onClick={() => setSelectedId(corridor.id)}
+                    >
+                      <div className="corridor-card-head">
+                        <span className="rank-badge">#{corridor.priority_rank}</span>
+                        <span className={"severity-pill " + corridor.risk_tier}>
+                          {corridor.risk_tier} · {corridor.priority_score}
+                        </span>
+                      </div>
+                      <svg
+                        viewBox={`${xMin} ${zMin} ${w} ${h}`}
+                        className="corridor-mini-svg"
+                        aria-hidden="true"
+                      >
+                        <polyline
+                          points={pts}
+                          fill="none"
+                          stroke={tierColor(corridor.risk_tier)}
+                          strokeWidth={Math.max(3, w / 42)}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <strong>{corridor.name}</strong>
+                      <small>
+                        {corridor.region} · {(corridor.length_m / 1000).toFixed(2)}{" "}
+                        km
+                      </small>
+                      <div className="corridor-card-meta">
+                        <span>
+                          {corridor.provenance_type === "synthetic"
+                            ? "Synthetic"
+                            : "OSM + DEM"}
+                        </span>
+                        <span>{Math.round(corridor.completeness * 100)}% data</span>
+                      </div>
+                    </button>
+                  );
+                })}
+                {!filtered.length && (
+                  <Empty>No corridors match the active district filters.</Empty>
+                )}
               </div>
             )}
-            <div className="district-canvas-grid">
-              {filtered.map((corridor) => {
-                const xs = corridor.preview.map((p) => p[0]);
-                const zs = corridor.preview.map((p) => p[1]);
-                const xMin = Math.min(...xs) - 18;
-                const zMin = Math.min(...zs) - 18;
-                const w = Math.max(40, Math.max(...xs) - xMin + 18);
-                const h = Math.max(40, Math.max(...zs) - zMin + 18);
-                const pts = corridor.preview
-                  .map((p) => `${p[0]},${p[1]}`)
-                  .join(" ");
-                const isSel = inspected?.id === corridor.id;
-                return (
-                  <button
-                    type="button"
-                    key={corridor.id}
-                    className={
-                      "corridor-card" + (isSel ? " selected" : "")
-                    }
-                    onClick={() => setSelectedId(corridor.id)}
-                  >
-                    <div className="corridor-card-head">
-                      <span className="rank-badge">#{corridor.priority_rank}</span>
-                      <span className={"severity-pill " + corridor.risk_tier}>
-                        {corridor.risk_tier} · {corridor.priority_score}
-                      </span>
-                    </div>
-                    <svg
-                      viewBox={`${xMin} ${zMin} ${w} ${h}`}
-                      className="corridor-mini-svg"
-                      aria-hidden="true"
-                    >
-                      <polyline
-                        points={pts}
-                        fill="none"
-                        stroke={tierColor(corridor.risk_tier)}
-                        strokeWidth={Math.max(3, w / 42)}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <strong>{corridor.name}</strong>
-                    <small>
-                      {corridor.region} · {(corridor.length_m / 1000).toFixed(2)}{" "}
-                      km
-                    </small>
-                    <div className="corridor-card-meta">
-                      <span>
-                        {corridor.provenance_type === "synthetic"
-                          ? "Synthetic"
-                          : "Imported"}
-                      </span>
-                      <span>{Math.round(corridor.completeness * 100)}% data</span>
-                    </div>
-                  </button>
-                );
-              })}
-              {!filtered.length && (
-                <Empty>No corridors match the active district filters.</Empty>
-              )}
-            </div>
           </Panel>
 
           <Panel

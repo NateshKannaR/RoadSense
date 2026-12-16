@@ -1,8 +1,13 @@
-"""IRC-aligned sight/curve audit, deterministic AutoDesign mapping, and What-If stress sweep."""
+"""IRC-aligned sight/curve audit, deterministic AutoDesign mapping, What-If stress sweep, and live OSM+DEM fetch."""
+
+import json
+import socket
+import urllib.request
 
 from optimisation.solver import loss as compute_loss
 from simulation.diagnostics import analyze
 from simulation.engine import cached_simulate
+from simulation.geometry import project
 from simulation.interventions import LIBRARY, placements
 from simulation.physics import (
     WEATHER,
@@ -10,6 +15,62 @@ from simulation.physics import (
     sight_distance,
     stopping_distance,
 )
+
+
+def _get_json_ipv4(url, timeout=18):
+    orig = socket.getaddrinfo
+    def _v4(*args, **kwargs):
+        res = orig(*args, **kwargs)
+        ipv4 = [r for r in res if r[0] == socket.AF_INET]
+        return ipv4 or res
+    socket.getaddrinfo = _v4
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "BenX-RoadPatch/2.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
+    finally:
+        socket.getaddrinfo = orig
+
+
+def fetch_live_osm_corridor(name, start_lon, start_lat, end_lon, end_lat, width=None, speed_limit=None):
+    """Fetch real OpenStreetMap centreline via OSRM and Copernicus 30m DEM elevation via Open-Meteo."""
+    route_url = (
+        f"https://router.project-osrm.org/route/v1/driving/"
+        f"{start_lon:.6f},{start_lat:.6f};{end_lon:.6f},{end_lat:.6f}"
+        "?geometries=geojson&overview=full"
+    )
+    data = _get_json_ipv4(route_url, timeout=20)
+    if data.get("code") != "Ok" or not data.get("routes"):
+        raise ValueError("No drivable OpenStreetMap road route found between those coordinates.")
+    coords = data["routes"][0]["geometry"]["coordinates"]
+    if len(coords) > 120:
+        step = max(1, len(coords) // 110)
+        sampled = coords[::step]
+        if sampled[-1] != coords[-1]:
+            sampled.append(coords[-1])
+        coords = sampled
+
+    elevs = []
+    for i in range(0, len(coords), 90):
+        chunk = coords[i : i + 90]
+        lats = ",".join(f"{c[1]:.6f}" for c in chunk)
+        lons = ",".join(f"{c[0]:.6f}" for c in chunk)
+        elev_url = f"https://api.open-meteo.com/v1/elevation?latitude={lats}&longitude={lons}"
+        elevs.extend(float(v) for v in _get_json_ipv4(elev_url, timeout=15)["elevation"])
+
+    coords_3d = [[c[0], c[1], elevs[idx] if idx < len(elevs) else 0.0] for idx, c in enumerate(coords)]
+    return {
+        "name": name,
+        "region": "OpenStreetMap Public Network",
+        "description": f"Live OpenStreetMap alignment ({start_lat:.4f}N, {start_lon:.4f}E to {end_lat:.4f}N, {end_lon:.4f}E) with Copernicus 30m DEM elevation.",
+        "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+        "points": project(coords_3d),
+        "geographic": [[c[0], c[1]] for c in coords_3d],
+        "width": width,
+        "speed_limit": speed_limit,
+        "default_speed": speed_limit or 50,
+        "crossing": False,
+    }
 
 
 def irc_audit(road, weather="day", approach=None):

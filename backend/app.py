@@ -15,7 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from backend import store
 from backend.copilot import answer_question
 from backend.district import district_network, parse_batch_roads
-from backend.engineering import auto_design_package, irc_audit, sensitivity_sweep
+from backend.engineering import (
+    auto_design_package,
+    fetch_live_osm_corridor,
+    irc_audit,
+    sensitivity_sweep,
+)
 from backend.models import (
     AutoDesignRequest,
     BenchmarkRequest,
@@ -23,6 +28,7 @@ from backend.models import (
     DistrictOptimise,
     Experiment,
     ImportRoad,
+    LiveRouteImport,
     ManualRoad,
     Optimise,
     Plan,
@@ -186,6 +192,25 @@ def import_roads_batch(payload: ImportRoad):
     except (ValueError, TypeError, KeyError, IndexError, ParseError) as error:
         raise HTTPException(422, f"Invalid batch road input. {error}") from error
     return [save_road(spec) for spec in specs]
+
+
+@app.post("/api/roads/import-live-route", status_code=201)
+def import_live_route(payload: LiveRouteImport, request: Request):
+    enforce_rate_limit(request, "live_osm")
+    require_storage()
+    try:
+        spec = fetch_live_osm_corridor(
+            payload.name,
+            payload.start_lon,
+            payload.start_lat,
+            payload.end_lon,
+            payload.end_lat,
+            payload.width,
+            payload.speed_limit,
+        )
+    except Exception as error:
+        raise HTTPException(422, f"Live OpenStreetMap/DEM fetch failed: {error}") from error
+    return save_road(spec)
 
 
 @app.post("/api/roads/manual", status_code=201)

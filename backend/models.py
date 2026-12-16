@@ -119,6 +119,17 @@ class ImportRoad(BaseModel):
     width: float | None = Field(default=None, ge=2, le=30)
 
 
+class LiveRouteImport(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    name: str = Field(min_length=1, max_length=100)
+    start_lon: float = Field(ge=-180, le=180)
+    start_lat: float = Field(ge=-90, le=90)
+    end_lon: float = Field(ge=-180, le=180)
+    end_lat: float = Field(ge=-90, le=90)
+    width: float | None = Field(default=None, ge=2, le=30)
+    speed_limit: float | None = Field(default=None, ge=5, le=160)
+
+
 class ManualRoad(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     name: str = Field(min_length=1, max_length=100)

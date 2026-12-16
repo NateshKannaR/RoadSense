@@ -68,6 +68,10 @@ export function DistrictIntelligence({
   const [importFile, setImportFile] = useState<File>();
   const [importName, setImportName] = useState("");
   const [busyImport, setBusyImport] = useState(false);
+  const [liveName, setLiveName] = useState("Kodaikanal Ghat · SH-156 Real OSM");
+  const [startCoords, setStartCoords] = useState("77.5230,10.2280");
+  const [endCoords, setEndCoords] = useState("77.5080,10.2360");
+  const [liveBusy, setLiveBusy] = useState(false);
 
   const loadNetwork = () => {
     setError("");
@@ -153,6 +157,34 @@ export function DistrictIntelligence({
     }
   }
 
+  async function handleLiveOsmFetch(e: React.FormEvent) {
+    e.preventDefault();
+    setLiveBusy(true);
+    setError("");
+    try {
+      const [slon, slat] = startCoords.split(",").map((v) => Number(v.trim()));
+      const [elon, elat] = endCoords.split(",").map((v) => Number(v.trim()));
+      if (![slon, slat, elon, elat].every(Number.isFinite)) {
+        throw new Error("Enter valid lon,lat pairs for Start and End.");
+      }
+      const imported = await api<Road>("/roads/import-live-route", {
+        name: liveName.trim() || "Live OSM Corridor",
+        start_lon: slon,
+        start_lat: slat,
+        end_lon: elon,
+        end_lat: elat,
+        width: 6.2,
+      });
+      onBatchImported([imported]);
+      loadNetwork();
+      setSelectedId(imported.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLiveBusy(false);
+    }
+  }
+
   const tierColor = (tier: string) =>
     tier === "critical"
       ? "#ef5350"
@@ -190,14 +222,14 @@ export function DistrictIntelligence({
             <span className="metric-icon amber">
               <Layers size={17} />
             </span>
-            <h2>Data Provenance</h2>
+            <h2>Real Map vs Synthetic</h2>
           </div>
           <div className="metric-value amber">
             {network
-              ? `${network.synthetic_count} / ${network.imported_count}`
+              ? `${network.imported_count} / ${network.synthetic_count}`
               : "—"}
           </div>
-          <p>Synthetic vs imported corridors</p>
+          <p>OSM + DEM real maps vs calibrated benchmarks</p>
         </section>
         <section className="metric panel">
           <div className="metric-header">
@@ -591,6 +623,56 @@ export function DistrictIntelligence({
             )}
           </Panel>
 
+          <Panel title="Fetch Live OpenStreetMap + 30m DEM" icon={<Globe2 size={17} />}>
+            {canSave ? (
+              <form className="panel-body stack" onSubmit={handleLiveOsmFetch}>
+                <p className="panel-note">
+                  Pull real OpenStreetMap highway alignments and Copernicus 30m DEM elevations from live GPS coordinates.
+                </p>
+                <div className="prompt-chips">
+                  {[
+                    ["Kodaikanal SH-156", "77.5230,10.2280", "77.5080,10.2360"],
+                    ["Yercaud Ghat", "78.2035,11.7510", "78.2095,11.7715"],
+                    ["Munnar Gap NH-85", "77.1450,10.0150", "77.1290,10.0320"],
+                  ].map(([label, st, en]) => (
+                    <button
+                      type="button"
+                      key={label}
+                      className="button small"
+                      onClick={() => {
+                        setLiveName(`${label} (Live OSM)`);
+                        setStartCoords(st);
+                        setEndCoords(en);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label>
+                  Corridor name
+                  <input value={liveName} onChange={(e) => setLiveName(e.currentTarget.value)} />
+                </label>
+                <div className="form-grid">
+                  <label>
+                    Start (lon, lat)
+                    <input value={startCoords} onChange={(e) => setStartCoords(e.currentTarget.value)} />
+                  </label>
+                  <label>
+                    End (lon, lat)
+                    <input value={endCoords} onChange={(e) => setEndCoords(e.currentTarget.value)} />
+                  </label>
+                </div>
+                <button className="button primary" disabled={liveBusy}>
+                  <Globe2 size={15} />
+                  {liveBusy ? "Fetching OSM + DEM…" : "Fetch Live OSM Route"}
+                </button>
+              </form>
+            ) : (
+              <Empty>Live route storage requires a connected database.</Empty>
+            )}
+          </Panel>
+
           <Panel title="Multi-Corridor Import" icon={<FileUp size={17} />}>
             {canSave ? (
               <form className="panel-body stack" onSubmit={handleBatchImport}>
@@ -644,19 +726,17 @@ export function ValidationWorkbench({
   onImportSurveyed?: (road: Road) => void;
   onResult?: (res: ValidationResult) => void;
 }) {
-  const [sourceName, setSourceName] = useState("Illustrative Field Spot-Speed Sample");
-  const [collectionDate, setCollectionDate] = useState("2026-11-18");
-  const [license, setLicense] = useState("Synthetic / Research Demonstration");
-  const [notes, setNotes] = useState(
-    "Replace with site radar/tube spot speeds and laser sight-line measurements before field calibration.",
-  );
-  const [speedsText, setSpeedsText] = useState("44, 48, 52, 41, 46, 55, 39, 49, 53, 47");
-  const [sightM, setSightM] = useState("26");
-  const [widthM, setWidthM] = useState(road.width ? String(road.width) : "5.8");
-  const [heavyPct, setHeavyPct] = useState("38");
-  const [twoWheelerPct, setTwoWheelerPct] = useState("34");
+  const [sourceName, setSourceName] = useState("");
+  const [collectionDate, setCollectionDate] = useState("");
+  const [license, setLicense] = useState("Site Survey / ODbL");
+  const [notes, setNotes] = useState("");
+  const [speedsText, setSpeedsText] = useState("");
+  const [sightM, setSightM] = useState("");
+  const [widthM, setWidthM] = useState(road.width ? String(road.width) : "");
+  const [heavyPct, setHeavyPct] = useState("");
+  const [twoWheelerPct, setTwoWheelerPct] = useState("");
   const [annualCrashes, setAnnualCrashes] = useState("");
-  const [obsYears, setObsYears] = useState("3");
+  const [obsYears, setObsYears] = useState("");
   const [result, setResult] = useState<ValidationResult>();
   const [busy, setBusy] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
@@ -883,6 +963,32 @@ export function ValidationWorkbench({
       </Panel>
 
       <div className="stack">
+        <Panel title="Published State Context (MoRTH 2022)" icon={<Globe2 size={17} />}>
+          <div className="panel-body stack">
+            <div className="geometry-values">
+              <div>
+                TN Total Crashes (2022)
+                <strong>64,105</strong>
+              </div>
+              <div>
+                TN Fatalities (2022)
+                <strong>17,884</strong>
+              </div>
+              <div>
+                TN Nat. Highway Crashes
+                <strong>18,972</strong>
+              </div>
+              <div>
+                Active Geometry Source
+                <strong>{road.source.includes("OpenStreetMap") ? "Real OSM + DEM" : "Benchmark"}</strong>
+              </div>
+            </div>
+            <p className="panel-note">
+              Source: Ministry of Road Transport &amp; Highways (MoRTH), &quot;Road Accidents in India - 2022&quot;. Upload site spot-speed CSV or GPS survey tracks on the left to calibrate this corridor without synthetic estimates.
+            </p>
+          </div>
+        </Panel>
+
         <Panel title="Model vs Field Comparison" icon={<CheckCircle2 size={17} />}>
           {result ? (
             <div className="panel-body stack">

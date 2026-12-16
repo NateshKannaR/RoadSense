@@ -168,3 +168,19 @@ def test_database_migrations_and_rate_limiting(monkeypatch):
     assert client.post("/api/optimisations", json={"budget": 0, "maintenance": 0}).status_code == 202
     assert client.post("/api/optimisations", json={"budget": 0, "maintenance": 0}).status_code == 429
     app_mod._RATE_BUCKETS.clear()
+
+
+def test_real_osm_dem_corridors_loaded_with_provenance():
+    net = client.get("/api/district/network?weather=day").json()
+    by_id = {c["id"]: c for c in net["corridors"]}
+    for real_id in (
+        "valparai-sh78-real",
+        "kolli-hills-real",
+        "ooty-kalhatti-real",
+        "thoppur-nh44-real",
+    ):
+        assert real_id in by_id
+        assert by_id[real_id]["provenance_type"] == "public_map_or_user_import"
+        assert by_id[real_id]["has_elevation"] is True
+        detail = client.get(f"/api/roads/{real_id}").json()
+        assert detail["geographic"] and len(detail["geographic"]) > 50

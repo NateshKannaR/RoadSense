@@ -84,6 +84,8 @@ test("AutoDesign, Validation Workbench, Copilot, PDF Report, and Judge Mode", as
 
   // 5. Validation Workbench
   await page.goto("/#validation-workbench");
+  await page.getByLabel(/Anonymised speed observations/).fill("42, 46, 49, 44, 51");
+  await page.getByLabel(/Measured sight/).fill("28");
   await page.getByRole("button", { name: "Compare model vs observations" }).click();
   await expect(page.getByText("Observed Mean")).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: path.join(shotsDir, "05-validation-workbench.png") });

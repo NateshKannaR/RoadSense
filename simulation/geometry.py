@@ -131,11 +131,24 @@ def compile_road(spec):
 
 @lru_cache
 def demo_roads():
+    roads = {}
+    real_path = ROOT / "scenarios" / "real_corridors.json"
+    if real_path.is_file():
+        for item in json.loads(real_path.read_text()):
+            coords = item["geographic_coords"]
+            roads[item["id"]] = compile_road(
+                {
+                    **{k: v for k, v in item.items() if k != "geographic_coords"},
+                    "points": project(coords),
+                    "geographic": [[c[0], c[1]] for c in coords],
+                }
+            )
     data = json.loads((ROOT / "scenarios" / "roads.json").read_text())
-    return {
-        item["id"]: compile_road({**item, "source": "Synthetic demonstration geometry"})
-        for item in data
-    }
+    for item in data:
+        roads[item["id"]] = compile_road(
+            {**item, "source": "Synthetic demonstration geometry"}
+        )
+    return roads
 
 
 def speed_limit(properties):

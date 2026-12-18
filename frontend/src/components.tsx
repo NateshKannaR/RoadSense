@@ -1,5 +1,5 @@
 import {
-  Activity,
+  Activity, Car, Truck, Bus, Bike,
   AlertTriangle,
   Box,
   ChevronDown,
@@ -42,6 +42,7 @@ import {
 
 export const cameraModes: CameraMode[] = [
   "Cinematic",
+  "Orbit",
   "Survey flyover",
   "Drone",
   "Satellite overhead",
@@ -134,7 +135,7 @@ export function RadialArc({
   const pct =
     value == null ? 0 : Math.max(0, Math.min(1, value / Math.max(1, max)));
   const r = (size - 7) / 2;
-  const circ = 2 * Math.PI * r;
+
   const color =
     tone === "red"
       ? "#f43f5e"
@@ -153,25 +154,17 @@ export function RadialArc({
       viewBox={`0 0 ${size} ${size}`}
       aria-hidden="true"
     >
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        strokeWidth="3.5"
-      />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeDasharray={`${pct * circ} ${circ}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
+      <g transform={`translate(${size / 2} ${size / 2})`}>
+        {Array.from({ length: 36 }, (_, i) => (
+          <path key={i} d={`M0 -${r} v7`} transform={`rotate(${-135 + i * 270 / 35})`}
+            stroke={i < Math.round(pct * 36) ? color : "rgba(148,163,184,.24)"}
+            strokeWidth="2.4" />
+        ))}
+        <g transform={`rotate(${pct * 270 - 135})`} fill={color}>
+          <path d={`M-2 0 L0 -${r - 10} L2 0Z`} />
+          <circle r="3" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -209,7 +202,7 @@ export function Metric({
         </div>
         {progress !== undefined && (
           <div className="metric-ring-wrap">
-            <RadialArc value={progress} max={100} tone={tone} size={46} />
+            <RadialArc value={progress} max={100} tone={tone} size={64} />
           </div>
         )}
       </div>
@@ -503,7 +496,7 @@ export function Stage({
             </div>
             {!compact && (
               <div className="hud-pills" role="group" aria-label="Quick camera presets">
-                {(["Cinematic", "Driver", "Drone", "Satellite overhead", "Roadside sensor"] as CameraMode[]).map(
+                {(["Cinematic", "Orbit", "Driver", "Drone", "Satellite overhead", "Roadside sensor"] as CameraMode[]).map(
                   (preset) => (
                     <button
                       key={preset}
@@ -745,6 +738,7 @@ export function Telemetry({
         {simulation?.vehicles.map((v) => {
           const state = frame?.vehicles.find((item) => item.id === v.id);
           const isSel = inspectedVehicle === v.id;
+          const VehicleIcon = v.kind.toLowerCase() === "truck" ? Truck : v.kind.toLowerCase() === "bus" ? Bus : v.kind.toLowerCase() === "motorcycle" ? Bike : Car;
           const speedKmh = state?.exited ? 0 : (state?.v ?? 0) * 3.6;
           const pct = Math.min(100, Math.round((speedKmh / 80) * 100));
           return (
@@ -754,7 +748,7 @@ export function Telemetry({
               key={v.id}
               onClick={() => onInspectVehicle?.(v.id)}
             >
-              <i style={{ background: v.color }} />
+              <span className="vehicle-symbol" style={{ color: v.color }}><VehicleIcon size={19} /></span>
               <span className="vehicle-info-col">
                 <strong>{v.kind}</strong>
                 <small>
@@ -1137,7 +1131,7 @@ export function MissionMetrics({
         }
         unit="m"
         progress={sightRatio}
-        detail="Focus preview vs braking distance"
+        detail="Sight vs braking distance"
       />
       <Metric
         icon={<Radio size={17} />}

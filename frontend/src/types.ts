@@ -650,6 +650,7 @@ export type SensitivitySweepResult = {
 
 export type CameraMode =
   | "Cinematic"
+  | "Orbit"
   | "Survey flyover"
   | "Drone"
   | "Satellite overhead"

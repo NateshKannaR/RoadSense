@@ -2838,3 +2838,87 @@ input[type="file"]::file-selector-button:hover {
     flex-direction: column;
   }
 }
+
+/* Workspace surfaces and instrument readouts */
+html:not([data-theme="light"]) {
+  --panel: #101b29;
+  --sidebar: #09121e;
+  --border: #223144;
+  --muted: #a1b3ca;
+  --cyan: #50d8ff;
+  background: #070e18;
+}
+html:not([data-theme="light"]) .topbar { background: #0a1421; }
+.sidebar { justify-content: flex-start; }
+.sidebar-bottom { margin-top: auto; padding-top: 32px; }
+.sidebar-collapse-row { margin-bottom: 20px; }
+.nav-item { min-height: 41px; font-size: 13px; }
+.nav-label { font-size: 10px; letter-spacing: .15em; }
+html:not([data-theme="light"]) .nav-item.active {
+  background: linear-gradient(105deg,#123f57,#102639);
+  border-color: #24536b;
+  box-shadow: inset 3px 0 #49d8ff;
+  color: #88e6ff;
+}
+.brand-symbol, .button.primary, .play, .hud-pill.active {
+  background: linear-gradient(120deg,#79ebff,#30bffe);
+  color: #052038;
+  border-color: transparent;
+  box-shadow: 0 3px 16px #15caff1a;
+}
+.panel { border-radius: 15px; box-shadow: 0 6px 24px #02091414; }
+.panel-head h2 { font-size: 14px; }
+.panel-head > div:first-child > svg { color: var(--cyan); }
+.metric { --accent: #54d7ff; }
+.metric.tone-red { --accent: #ff647b; }
+.metric.tone-amber { --accent: #ffb647; }
+.metric.tone-slate { --accent: #40dbaf; }
+html:not([data-theme="light"]) .metric {
+  background: radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 80%),var(--panel);
+}
+.metric::before { display: none; }
+.metric-header h2 { font-size: 12px; }
+.metric .metric-icon { border: none; background: none; height: 20px; width: auto; color: var(--accent); }
+html:not([data-theme="light"]) .metric .metric-value { color: var(--text); font-size: 30px; margin: 6px 0 3px; }
+.metric-ring-wrap { width: clamp(44px,4.6vw,70px); }
+.radial-arc { width: 100%; height: auto; }
+.vehicle-row { grid-template-columns: 34px minmax(0,1fr) auto; min-height: 56px; gap: 11px; }
+.vehicle-symbol {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: color-mix(in srgb,currentColor 11%,transparent);
+}
+.vehicle-speed-col strong { font-size: 16px; }
+.vehicle-info-col strong { font-size: 13px; }
+.scene { container-type: inline-size; }
+@container (max-width: 790px) {
+  .hud-quick-layers { display: none; }
+  .scene-top .hud-pill { padding-inline: 5px; }
+}
+@container (max-width: 590px) {
+  .scene-top .hud-pills { display: none; }
+}
+@media (min-width: 1200px) {
+  .mission-grid, .metrics-grid, .mission.stack, .mission .stack { gap: 16px; }
+  .page-header { padding-block: 8px; }
+  .metric { padding: 16px; }
+  .mission-grid:not(.cinema) .scene { height: clamp(410px,calc(100vh - 410px),660px); }
+}
+@media (max-width: 580px) {
+  .metric-ring-wrap { display: none; }
+  .metric-header h2 { font-size: 11px; }
+  html:not([data-theme="light"]) .metric .metric-value { font-size: 23px; }
+}
+@media (max-width: 600px) {
+  .topbar { gap: 6px; padding-inline: 8px; }
+  .topbar .brand { width: auto; gap: 6px; }
+  .topbar .brand-symbol { width: 28px; height: 28px; }
+  .topbar .brand-symbol svg:nth-child(2) { top: 6px; left: 6px; }
+  .metric p { white-space: normal; }
+  .page-actions .corridor-select { width: 100%; }
+}
+@media (max-width: 359px) {
+  .topbar .brand strong { display: none; }
+}

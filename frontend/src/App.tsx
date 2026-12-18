@@ -104,7 +104,7 @@ const pages = [
     icon: Target,
     group: "OPERATIONS",
     description:
-      "Fix the road before it costs a life. Monitor corridor risk and run reproducible safety simulations.",
+      "Explore corridor risk, inspect vehicles and replay traffic scenarios.",
   },
   {
     id: "district-intelligence",
@@ -688,7 +688,7 @@ export default function App() {
                   onClick={() => setHudVisible(!hudVisible)}
                   title="Toggle Mission Control telemetry wing"
                 >
-                  <span>{hudVisible ? "Cinema mode" : "Show telemetry"}</span>
+                  <Presentation size={16} /><span>{hudVisible ? "Cinema mode" : "Show telemetry"}</span>
                 </button>
               )}
             </div>

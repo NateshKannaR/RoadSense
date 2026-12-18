@@ -155,14 +155,14 @@ function Band({
 }
 
 function terrainHeight(x: number, z: number, road: Road) {
-  let nearest = road.segments[0],
-    distance = Infinity;
+  // Blend elevations across switchbacks to avoid cliffs at the nearest-point boundary.
+  let elevation = 0, weights = 0, distance = Infinity;
   for (const point of road.segments) {
     const delta = (x - point.x) ** 2 + (z - point.z) ** 2;
-    if (delta < distance) {
-      distance = delta;
-      nearest = point;
-    }
+    distance = Math.min(distance, delta);
+    const weight = 1 / ((delta + 12) ** 2);
+    elevation += point.y * weight;
+    weights += weight;
   }
   distance = Math.sqrt(distance);
   const blend = THREE.MathUtils.smoothstep(distance, 7, 63);
@@ -184,7 +184,7 @@ function terrainHeight(x: number, z: number, road: Road) {
     22 *
     Math.sin(x * 0.007 - z * 0.012) ** 2 *
     THREE.MathUtils.smoothstep(distance, 48, 270);
-  return nearest.y - 1.65 + blend * (broad + gullies + hill + ridge + 4);
+  return elevation / weights - 1.65 + blend * (broad + gullies + hill + ridge + 4);
 }
 
 function random(seed: number) {
@@ -205,7 +205,7 @@ function Ground({
 }) {
   const data = useMemo(() => {
     const extent = Math.min(5000, Math.max(440, road.length * 0.72));
-    const segs = quality === "high" ? 115 : quality === "medium" ? 85 : 64;
+    const segs = quality === "high" ? 200 : quality === "medium" ? 152 : 112;
     const geometry = new THREE.PlaneGeometry(
       extent * 2,
       extent * 2,
@@ -214,7 +214,7 @@ function Ground({
     ).rotateX(-Math.PI / 2);
     const position = geometry.getAttribute("position"),
       colors = [];
-    const palette = ["#2d4431", "#3b5034", "#4f5e39", "#626d43", "#74754e"].map(
+    const palette = ["#183f3c", "#285745", "#4b7554", "#79935e", "#abb976"].map(
       (c) => new THREE.Color(c),
     );
     for (let i = 0; i < position.count; i++) {
@@ -233,7 +233,6 @@ function Ground({
         .lerp(palette[Math.ceil(angle)], angle % 1);
       colors.push(c.r, c.g, c.b);
     }
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
     const normals = geometry.getAttribute("normal");
     const stone = new THREE.Color("#7f755f");
@@ -252,7 +251,6 @@ function Ground({
         colors[c] = THREE.MathUtils.lerp(colors[c], component, scree * 0.72);
       }
     }
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     const rng = random(3349),
       trees: {
         x: number;
@@ -263,10 +261,10 @@ function Ground({
         color: string;
       }[] = [];
     const focus = roadPosition(road, road.focus).position;
-    const treeCount = quality === "high" ? 900 : quality === "medium" ? 600 : 380;
+    const treeCount = quality === "high" ? 5000 : quality === "medium" ? 3400 : 2100;
     for (let i = 0; i < treeCount; i++) {
-      const x = (rng() - 0.5) * Math.min(extent * 1.14, 650) + focus.x * 0.45,
-        z = (rng() - 0.5) * Math.min(extent * 1.08, 610) + focus.z * 0.45;
+      const x = (rng() - 0.5) * Math.min(extent, 450) + focus.x,
+        z = (rng() - 0.5) * Math.min(extent, 420) + focus.z;
       if (
         road.segments.some(
           (point) =>
@@ -277,19 +275,36 @@ function Ground({
         continue;
       const cluster =
         Math.sin(x * 0.027 + z * 0.038) + Math.cos(z * 0.041 - x * 0.013);
-      if (rng() > 0.65 + cluster * 0.14) continue;
-      const size = 3 + rng() ** 1.6 * 9.8;
+      if (rng() > 0.58 + cluster * 0.31) continue;
+      const size = 3.4 + rng() ** 1.45 * 10;
       trees.push({
         x,
         y: terrainHeight(x, z, road),
         z,
         size,
         angle: rng() * Math.PI,
-        color: ["#223c32", "#365342", "#466047", "#284735", "#53694a"][
+        color: ["#12433d", "#236451", "#52835a", "#185049", "#70964f"][
           Math.floor(rng() * 5)
         ],
       });
     }
+    // Bake soft shade into the terrain even when real-time shadows are disabled.
+    const spacing = extent * 2 / segs;
+    const shade = new Float32Array(position.count);
+    for (const tree of trees) {
+      const col = Math.round((tree.x + extent) / spacing);
+      const row = Math.round((tree.z + extent) / spacing);
+      for (let j = Math.max(0, row - 2); j <= Math.min(segs, row + 2); j++) {
+        for (let k = Math.max(0, col - 2); k <= Math.min(segs, col + 2); k++) {
+          const index = j * (segs + 1) + k;
+          const distance = Math.hypot(position.getX(index) - tree.x, position.getZ(index) - tree.z);
+          shade[index] = Math.max(shade[index], 0.59 * Math.exp(-5 * (distance / tree.size) ** 2));
+        }
+      }
+    }
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(
+      colors.map((c, i) => c * (1 - shade[Math.floor(i / 3)])), 3,
+    ));
     return { geometry, trees };
   }, [road, quality]);
   const tops = useRef<THREE.InstancedMesh>(null);
@@ -300,7 +315,7 @@ function Ground({
     data.trees.forEach((tree, i) => {
       dummy.position.set(tree.x, tree.y + tree.size * 0.64, tree.z);
       dummy.rotation.set(tree.angle * 0.04, tree.angle, 0);
-      dummy.scale.set(tree.size * 0.28, tree.size * 0.56, tree.size * 0.28);
+      dummy.scale.set(tree.size * 0.23, tree.size * 0.56, tree.size * 0.23);
       dummy.updateMatrix();
       tops.current?.setMatrixAt(i, dummy.matrix);
       const foliage = new THREE.Color(tree.color);
@@ -310,12 +325,12 @@ function Ground({
         tree.y + tree.size * 0.38,
         tree.z + tree.size * 0.06,
       );
-      dummy.scale.set(tree.size * 0.36, tree.size * 0.42, tree.size * 0.36);
+      dummy.scale.set(tree.size * 0.29, tree.size * 0.42, tree.size * 0.29);
       dummy.updateMatrix();
       understory.current?.setMatrixAt(i, dummy.matrix);
       understory.current?.setColorAt(i, foliage.clone().multiplyScalar(0.74));
       dummy.position.set(tree.x, tree.y + tree.size * 0.2, tree.z);
-      dummy.scale.set(tree.size * 0.045, tree.size * 0.42, tree.size * 0.045);
+      dummy.scale.set(tree.size * 0.045, tree.size * 0.82, tree.size * 0.045);
       dummy.updateMatrix();
       trunks.current?.setMatrixAt(i, dummy.matrix);
     });
@@ -351,7 +366,7 @@ function Ground({
               #include <color_fragment>
               vec2 grainPoint = groundPoint.xz * 1.34;
               float grain = fract(sin(dot(floor(grainPoint), vec2(12.9898, 78.233))) * 43758.5453);
-              diffuseColor.rgb *= mix(0.88, 1.12, grain);
+              diffuseColor.rgb *= mix(0.96, 1.04, grain);
               ${contours ? "float interval = groundPoint.y / 5.0; float contour = 1.0 - smoothstep(0.0, max(0.035, fwidth(interval) * 1.25), abs(fract(interval + .5) - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.39,.59,.58), contour * .38);" : ""}
             `,
               );
@@ -1088,6 +1103,7 @@ function Camera({
   const desired = useMemo(() => new THREE.Vector3(), []);
   const target = useMemo(() => new THREE.Vector3(), []);
   const initial = useRef(true);
+  const orbitAngle = useRef(0);
   const slowFrames = useRef(0);
 
   useEffect(() => {
@@ -1113,6 +1129,12 @@ function Camera({
     if (mode === "Bird’s-eye" || mode === "Satellite overhead") {
       const alt = mode === "Satellite overhead" ? 410 * viewScale : 320 * viewScale;
       desired.copy(focus).add(new THREE.Vector3(0, alt, 4));
+    } else if (mode === "Orbit") {
+      orbitAngle.current += Math.min(dt, 0.1) * 0.16;
+      const angle = orbitAngle.current + 0.55;
+      desired.copy(focus).add(new THREE.Vector3(
+        Math.sin(angle) * 74, 48, Math.cos(angle) * 74,
+      ));
     } else if (mode === "Drone") {
       const t = usePlayback.getState().time;
       const theta = t * 0.18 + 0.7;
@@ -1140,11 +1162,11 @@ function Camera({
         roadPosition(road, Math.min(road.length, chainage + 37)).position,
       );
     } else if (mode === "Cinematic") {
-      target.add(new THREE.Vector3(-39 * viewScale, 0, -9));
+      target.add(new THREE.Vector3(-30 * viewScale, 0, -11));
       desired
         .copy(target)
         .add(
-          new THREE.Vector3(105 * viewScale, 137 * viewScale, 160 * viewScale),
+          new THREE.Vector3(68 * viewScale, 96 * viewScale, 107 * viewScale),
         );
     } else if (mode === "Roadside sensor") {
       const here = roadPosition(
@@ -1669,14 +1691,14 @@ export default function Twin({
           <fog
             attach="fog"
             args={[
-              night ? "#0d1828" : fog ? "#97acb4" : weather === "rain" ? "#4e6170" : "#7fa0aa",
-              fog ? 34 : 210,
-              fog ? 290 : 760,
+              night ? "#0d1828" : fog ? "#97acb4" : weather === "rain" ? "#4e6170" : "#97bdce",
+              fog ? 34 : 125,
+              fog ? 290 : 540,
             ]}
           />
           <SkyDome weather={weather} />
           <ambientLight
-            intensity={night ? 0.36 : 0.85}
+            intensity={night ? 0.36 : 1.2}
             color={night ? "#7d9be6" : "#d5e8ec"}
           />
           <hemisphereLight

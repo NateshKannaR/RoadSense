@@ -27,12 +27,16 @@ Why did serious conflicts rise from 1.170 to 2.010 per run?
 
 ## Multi-corridor benchmark (25 paired seeds per corridor)
 
-| Corridor (synthetic) | Contacts/run (Δ) | Serious conflicts/run (Δ) | Dangerous encounters Δ | Robust loss |
-| --- | ---: | ---: | ---: | ---: |
-| Valparai Ghat · Hairpin 07 | 2.400 -> 1.040 (-1.360) | 1.240 -> 2.040 (+0.800) | -0.560 | 95.2 -> 56.3 |
-| Ooty Ridge · S-bend | 1.960 -> 0.640 (-1.320) | 1.160 -> 2.320 (+1.160) | -0.160 | 83.8 -> 48.4 |
-| Tamil Nadu · Village Crossing | 1.040 -> 1.000 (-0.040) | 0.000 -> 0.000 (+0.000) | -0.040 | 35.4 -> 34.3 |
-| Tamil Nadu · Rural Link | 2.160 -> 1.040 (-1.120) | 1.320 -> 2.080 (+0.760) | -0.360 | 86.6 -> 53.4 |
+| Corridor | Geometry Source | Contacts/run (Δ) | Serious conflicts/run (Δ) | Dangerous encounters Δ | Robust loss |
+| --- | --- | ---: | ---: | ---: | ---: |
+| SH-78 Valparai Ghat · Real Hairpins (OSM) | Real OSM + DEM | 2.320 -> 2.280 (-0.040) | 0.800 -> 0.880 (+0.080) | +0.040 | 127.2 -> 116.2 |
+| Kolli Hills Ghat · Real Switchbacks (OSM) | Real OSM + DEM | 1.760 -> 2.120 (+0.360) | 1.400 -> 1.240 (-0.160) | +0.200 | 95.5 -> 98.6 |
+| Kalhatti Ghat · Real Ooty Descent (OSM) | Real OSM + DEM | 2.040 -> 2.360 (+0.320) | 1.200 -> 1.080 (-0.120) | +0.200 | 120.1 -> 128.5 |
+| NH-44 Thoppur Ghat · Real Freight Grade (OSM) | Real OSM + DEM | 2.800 -> 2.920 (+0.120) | 0.680 -> 0.960 (+0.280) | +0.400 | 112.9 -> 116.2 |
+| Valparai Ghat · Hairpin 07 | Synthetic | 2.400 -> 1.040 (-1.360) | 1.240 -> 2.040 (+0.800) | -0.560 | 95.2 -> 56.3 |
+| Ooty Ridge · S-bend | Synthetic | 1.960 -> 0.640 (-1.320) | 1.160 -> 2.320 (+1.160) | -0.160 | 83.8 -> 48.4 |
+| Tamil Nadu · Village Crossing | Synthetic | 1.040 -> 1.000 (-0.040) | 0.000 -> 0.000 (+0.000) | -0.040 | 35.4 -> 34.3 |
+| Tamil Nadu · Rural Link | Synthetic | 2.160 -> 1.040 (-1.120) | 1.320 -> 2.080 (+0.760) | -0.360 | 86.6 -> 53.4 |
 
 ## Curated replay
 

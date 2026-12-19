@@ -35,8 +35,9 @@ def render(plan, results, replay, benchmarks):
 
     bench_rows = []
     for c in benchmarks["corridors"]:
+        tag = "Real OSM + DEM" if "OpenStreetMap" in c.get("source", "") else "Synthetic"
         bench_rows.append(
-            f"| {c['road_name']} | {c['baseline_contacts']:.3f} -> {c['plan_contacts']:.3f} ({c['contact_delta']:+.3f}) | "
+            f"| {c['road_name']} | {tag} | {c['baseline_contacts']:.3f} -> {c['plan_contacts']:.3f} ({c['contact_delta']:+.3f}) | "
             f"{c['baseline_conflicts']:.3f} -> {c['plan_conflicts']:.3f} ({c['conflict_delta']:+.3f}) | "
             f"{c['dangerous_encounters_delta']:+.3f} | {c['baseline_loss']:.1f} -> {c['plan_loss']:.1f} |"
         )
@@ -66,8 +67,8 @@ Why did serious conflicts rise from {results["summary"]["Baseline"]["conflicts"]
 
 ## Multi-corridor benchmark (25 paired seeds per corridor)
 
-| Corridor (synthetic) | Contacts/run (Δ) | Serious conflicts/run (Δ) | Dangerous encounters Δ | Robust loss |
-| --- | ---: | ---: | ---: | ---: |
+| Corridor | Geometry Source | Contacts/run (Δ) | Serious conflicts/run (Δ) | Dangerous encounters Δ | Robust loss |
+| --- | --- | ---: | ---: | ---: | ---: |
 {chr(10).join(bench_rows)}
 
 ## Curated replay

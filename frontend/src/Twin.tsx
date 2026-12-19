@@ -1132,8 +1132,11 @@ function Camera({
     } else if (mode === "Orbit") {
       orbitAngle.current += Math.min(dt, 0.1) * 0.16;
       const angle = orbitAngle.current + 0.55;
+      const orbitScale = Math.max(1, Math.min(viewScale, 2.2));
       desired.copy(focus).add(new THREE.Vector3(
-        Math.sin(angle) * 74, 48, Math.cos(angle) * 74,
+        Math.sin(angle) * 74 * orbitScale,
+        48 * Math.min(orbitScale, 1.75),
+        Math.cos(angle) * 74 * orbitScale,
       ));
     } else if (mode === "Drone") {
       const t = usePlayback.getState().time;

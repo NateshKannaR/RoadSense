@@ -65,7 +65,7 @@
         "speed_excess": 2.688414654075332,
         "stopping_margin": -8.013265383102633,
         "travel_time": 10.45,
-        "latency_ms": 9.290847250099432,
+        "latency_ms": 6.940090500393126,
         "loss": 47.35489271866124
       },
       "rain": {
@@ -82,7 +82,7 @@
         "speed_excess": 2.8220696996064443,
         "stopping_margin": -30.858288968397247,
         "travel_time": 10.3375,
-        "latency_ms": 9.3498510000245,
+        "latency_ms": 6.859292250737781,
         "loss": 61.39501408526196
       },
       "night": {
@@ -99,7 +99,7 @@
         "speed_excess": 2.716258464068866,
         "stopping_margin": -8.137967106901483,
         "travel_time": 10.4375,
-        "latency_ms": 9.376595499929863,
+        "latency_ms": 6.903697499183181,
         "loss": 47.45061519549079
       }
     },
@@ -118,7 +118,7 @@
         "speed_excess": 3.6515482747118635,
         "stopping_margin": -25.295154738310167,
         "travel_time": 9.525,
-        "latency_ms": 7.841073749887073,
+        "latency_ms": 5.842454252160678,
         "loss": 90.46459735551929
       },
       "rain": {
@@ -135,7 +135,7 @@
         "speed_excess": 3.6712338646190954,
         "stopping_margin": -60.19044342247159,
         "travel_time": 9.5375,
-        "latency_ms": 7.710784000096282,
+        "latency_ms": 5.754496249210206,
         "loss": 99.03685682831185
       },
       "night": {
@@ -152,7 +152,7 @@
         "speed_excess": 3.632823702427284,
         "stopping_margin": -30.580432983989127,
         "travel_time": 9.5375,
-        "latency_ms": 7.904081749757097,
+        "latency_ms": 5.797797501145396,
         "loss": 95.12609921180224
       }
     },
@@ -617,9 +617,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 8.045777240008647,
-          "low": 7.9022810789531155,
-          "high": 8.18927340106418,
+          "mean": 5.92228077010077,
+          "low": 5.774498453406037,
+          "high": 6.0700630867955025,
           "n": 100
         },
         "loss": {
@@ -721,9 +721,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 9.017928810008016,
-          "low": 8.88547968058119,
-          "high": 9.150377939434842,
+          "mean": 6.556761099927826,
+          "low": 6.499985787637205,
+          "high": 6.613536412218447,
           "n": 100
         },
         "loss": {
@@ -825,9 +825,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 9.39378566999494,
-          "low": 9.219081411285057,
-          "high": 9.568489928704825,
+          "mean": 6.849614689890586,
+          "low": 6.781961095174731,
+          "high": 6.9172682846064415,
           "n": 100
         },
         "loss": {
@@ -929,9 +929,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 13.508318189979036,
-          "low": 13.325869076961238,
-          "high": 13.690767302996834,
+          "mean": 9.884783619927475,
+          "low": 9.758472535663003,
+          "high": 10.011094704191947,
           "n": 100
         },
         "loss": {
@@ -1033,9 +1033,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 9.68852571001662,
-          "low": 9.445948471421053,
-          "high": 9.931102948612187,
+          "mean": 6.999592599786411,
+          "low": 6.823633664380505,
+          "high": 7.175551535192316,
           "n": 100
         },
         "loss": {
@@ -1139,9 +1139,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 0.9721515699993688,
-          "low": 0.8360594537447238,
-          "high": 1.108243686254014,
+          "mean": 0.6344803298270563,
+          "low": 0.49196295555690234,
+          "high": 0.7769977040972103,
           "n": 100
         },
         "loss": {
@@ -1243,9 +1243,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 1.3480084299862938,
-          "low": 1.1384283413225254,
-          "high": 1.5575885186500622,
+          "mean": 0.9273339197898167,
+          "low": 0.7818702905072603,
+          "high": 1.0727975490723731,
           "n": 100
         },
         "loss": {
@@ -1347,9 +1347,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 5.462540949970389,
-          "low": 5.2508381477063155,
-          "high": 5.674243752234463,
+          "mean": 3.9625028498267056,
+          "low": 3.7809299460262036,
+          "high": 4.144075753627208,
           "n": 100
         },
         "loss": {
@@ -1451,9 +1451,9 @@
           "n": 100
         },
         "latency_ms": {
-          "mean": 1.642748470007973,
-          "low": 1.36579788161699,
-          "high": 1.9196990583989562,
+          "mean": 1.077311829685641,
+          "low": 0.8531343581760698,
+          "high": 1.3014893011952122,
           "n": 100
         },
         "loss": {
@@ -2294,7 +2294,7 @@
         "speed_excess": 1.7951760565876715,
         "stopping_margin": -1.1042588072318722,
         "travel_time": 10.85,
-        "latency_ms": 9.99270800002705,
+        "latency_ms": 7.59572600145475,
         "loss": 50.81333533548042,
         "cost": 163000,
         "maintenance": 15800
@@ -2316,7 +2316,7 @@
         "speed_excess": 2.4541927683552363,
         "stopping_margin": -19.92201183232516,
         "travel_time": 10.65,
-        "latency_ms": 10.098637000282906,
+        "latency_ms": 7.210422001662664,
         "loss": 54.244069967570645,
         "cost": 163000,
         "maintenance": 15800
@@ -2338,7 +2338,7 @@
         "speed_excess": 3.497711121653606,
         "stopping_margin": -18.941596154642838,
         "travel_time": 9.6,
-        "latency_ms": 9.014838999974017,
+        "latency_ms": 6.5076370010501705,
         "loss": 55.418745294749336,
         "cost": 163000,
         "maintenance": 15800
@@ -2360,7 +2360,7 @@
         "speed_excess": 2.876537704208626,
         "stopping_margin": -9.506130855169516,
         "travel_time": 10.2,
-        "latency_ms": 9.092093000163004,
+        "latency_ms": 6.694905998301692,
         "loss": 53.408257337905845,
         "cost": 163000,
         "maintenance": 15800
@@ -2382,7 +2382,7 @@
         "speed_excess": 3.094331327517031,
         "stopping_margin": -36.685182267005985,
         "travel_time": 9.9,
-        "latency_ms": 15.796976000274299,
+        "latency_ms": 6.835083997430047,
         "loss": 57.185003818738025,
         "cost": 163000,
         "maintenance": 15800
@@ -2404,7 +2404,7 @@
         "speed_excess": 3.2147347908428245,
         "stopping_margin": -6.986341111064618,
         "travel_time": 9.55,
-        "latency_ms": 14.134089999970456,
+        "latency_ms": 6.626611000683624,
         "loss": 53.394300009786924,
         "cost": 163000,
         "maintenance": 15800
@@ -2426,7 +2426,7 @@
         "speed_excess": 3.027202040492054,
         "stopping_margin": -19.152757020125563,
         "travel_time": 9.75,
-        "latency_ms": 9.219174999998359,
+        "latency_ms": 6.884562000777805,
         "loss": 77.7458816774036,
         "cost": 163000,
         "maintenance": 15800
@@ -2448,7 +2448,7 @@
         "speed_excess": 2.9220937308253387,
         "stopping_margin": -39.96302015159995,
         "travel_time": 10.35,
-        "latency_ms": 9.250433000033809,
+        "latency_ms": 6.80276999992202,
         "loss": 57.49304258902854,
         "cost": 163000,
         "maintenance": 15800
@@ -2470,7 +2470,7 @@
         "speed_excess": 3.143568427922559,
         "stopping_margin": -7.545068244824066,
         "travel_time": 9.6,
-        "latency_ms": 8.894794999832811,
+        "latency_ms": 7.430123998346971,
         "loss": 53.37056835650323,
         "cost": 163000,
         "maintenance": 15800
@@ -2492,7 +2492,7 @@
         "speed_excess": 2.9704453997547406,
         "stopping_margin": -15.189764555316309,
         "travel_time": 9.799999999999999,
-        "latency_ms": 8.68060599987075,
+        "latency_ms": 7.064311001158785,
         "loss": 54.157382031798704,
         "cost": 163000,
         "maintenance": 15800
@@ -2514,7 +2514,7 @@
         "speed_excess": 3.6643023374283996,
         "stopping_margin": -44.181453591467616,
         "travel_time": 8.85,
-        "latency_ms": 8.744005000153265,
+        "latency_ms": 6.403180999768665,
         "loss": 81.70397270677623,
         "cost": 163000,
         "maintenance": 15800
@@ -2536,7 +2536,7 @@
         "speed_excess": 2.966034248892385,
         "stopping_margin": -15.689284321023514,
         "travel_time": 10.3,
-        "latency_ms": 9.466186000281596,
+        "latency_ms": 6.9580250019498635,
         "loss": 54.39026175996087,
         "cost": 163000,
         "maintenance": 15800
@@ -2558,7 +2558,7 @@
         "speed_excess": 3.093565434497981,
         "stopping_margin": -59.64329700900821,
         "travel_time": 10.4,
-        "latency_ms": 9.243825000339712,
+        "latency_ms": 6.876996998471441,
         "loss": 60.34333330636784,
         "cost": 163000,
         "maintenance": 15800
@@ -2580,7 +2580,7 @@
         "speed_excess": 2.7742074127100427,
         "stopping_margin": -12.294023112104256,
         "travel_time": 10.5,
-        "latency_ms": 9.38976299994465,
+        "latency_ms": 6.9489939996856265,
         "loss": 53.71195486490962,
         "cost": 163000,
         "maintenance": 15800
@@ -2602,7 +2602,7 @@
         "speed_excess": 3.1743286953109067,
         "stopping_margin": -6.37147699200149,
         "travel_time": 9.4,
-        "latency_ms": 9.07927100024608,
+        "latency_ms": 6.618638002692023,
         "loss": 53.19721792145764,
         "cost": 163000,
         "maintenance": 15800
@@ -2624,7 +2624,7 @@
         "speed_excess": 3.3144235167057343,
         "stopping_margin": -52.41994906391142,
         "travel_time": 10.2,
-        "latency_ms": 8.73654399993029,
+        "latency_ms": 6.541913000546629,
         "loss": 66.68767100503766,
         "cost": 163000,
         "maintenance": 15800
@@ -2646,7 +2646,7 @@
         "speed_excess": 3.8036512800422178,
         "stopping_margin": -20.65217017567862,
         "travel_time": 9.6,
-        "latency_ms": 8.904253999844514,
+        "latency_ms": 6.447961000958458,
         "loss": 79.13062417090576,
         "cost": 163000,
         "maintenance": 15800
@@ -2668,7 +2668,7 @@
         "speed_excess": 3.4816208481232236,
         "stopping_margin": -33.137509411590585,
         "travel_time": 9.65,
-        "latency_ms": 8.713109999916924,
+        "latency_ms": 6.779912000638433,
         "loss": 64.25596958050393,
         "cost": 163000,
         "maintenance": 15800
@@ -2690,7 +2690,7 @@
         "speed_excess": 2.85875153750116,
         "stopping_margin": -4.29517558354884,
         "travel_time": 9.85,
-        "latency_ms": 9.137157000168372,
+        "latency_ms": 6.871951998618897,
         "loss": 52.5798752858632,
         "cost": 163000,
         "maintenance": 15800
@@ -2712,7 +2712,7 @@
         "speed_excess": 3.041574374077074,
         "stopping_margin": -8.421038171879943,
         "travel_time": 9.6,
-        "latency_ms": 8.922001000428281,
+        "latency_ms": 6.611016000533709,
         "loss": 53.32125396086771,
         "cost": 163000,
         "maintenance": 15800
@@ -2735,7 +2735,7 @@
       "speed_excess": 3.7451445262301806,
       "stopping_margin": -30.32000084242109,
       "travel_time": 9.65,
-      "latency_ms": 10.420363999855908
+      "latency_ms": 10.839654001756571
     },
     "delineation": {
       "collisions": 0,
@@ -2751,7 +2751,7 @@
       "speed_excess": 2.8823797614956916,
       "stopping_margin": -12.59388036479082,
       "travel_time": 10.25,
-      "latency_ms": 12.144847999934427
+      "latency_ms": 12.804381000023568
     }
   },
   "benchmarks": {
@@ -2806,6 +2806,122 @@
       }
     ],
     "corridors": [
+      {
+        "road_id": "valparai-sh78-real",
+        "road_name": "SH-78 Valparai Ghat \u00b7 Real Hairpins (OSM)",
+        "region": "Anamalai Hills, Coimbatore, Tamil Nadu",
+        "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+        "runs": 25,
+        "baseline_contacts": 2.32,
+        "plan_contacts": 2.28,
+        "contact_delta": -0.04,
+        "contact_ci": [
+          -0.592,
+          0.512
+        ],
+        "baseline_conflicts": 0.8,
+        "plan_conflicts": 0.88,
+        "conflict_delta": 0.08,
+        "dangerous_encounters_delta": 0.04,
+        "baseline_loss": 127.21,
+        "plan_loss": 116.25,
+        "transitions": {
+          "contacts_avoided_to_safe": 10,
+          "contacts_shifted_to_conflict": 5,
+          "newly_induced_conflicts": 6,
+          "newly_induced_contacts": 7,
+          "persistent_contacts": 43,
+          "persistent_conflicts": 11,
+          "conflicts_resolved_to_safe": 2
+        }
+      },
+      {
+        "road_id": "kolli-hills-real",
+        "road_name": "Kolli Hills Ghat \u00b7 Real Switchbacks (OSM)",
+        "region": "Namakkal District, Eastern Ghats, Tamil Nadu",
+        "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+        "runs": 25,
+        "baseline_contacts": 1.76,
+        "plan_contacts": 2.12,
+        "contact_delta": 0.36,
+        "contact_ci": [
+          0.097,
+          0.623
+        ],
+        "baseline_conflicts": 1.4,
+        "plan_conflicts": 1.24,
+        "conflict_delta": -0.16,
+        "dangerous_encounters_delta": 0.2,
+        "baseline_loss": 95.47,
+        "plan_loss": 98.59,
+        "transitions": {
+          "contacts_avoided_to_safe": 0,
+          "contacts_shifted_to_conflict": 3,
+          "newly_induced_conflicts": 5,
+          "newly_induced_contacts": 0,
+          "persistent_contacts": 41,
+          "persistent_conflicts": 23,
+          "conflicts_resolved_to_safe": 0
+        }
+      },
+      {
+        "road_id": "ooty-kalhatti-real",
+        "road_name": "Kalhatti Ghat \u00b7 Real Ooty Descent (OSM)",
+        "region": "Nilgiris District, Tamil Nadu",
+        "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+        "runs": 25,
+        "baseline_contacts": 2.04,
+        "plan_contacts": 2.36,
+        "contact_delta": 0.32,
+        "contact_ci": [
+          0.035,
+          0.605
+        ],
+        "baseline_conflicts": 1.2,
+        "plan_conflicts": 1.08,
+        "conflict_delta": -0.12,
+        "dangerous_encounters_delta": 0.2,
+        "baseline_loss": 120.06,
+        "plan_loss": 128.46,
+        "transitions": {
+          "contacts_avoided_to_safe": 4,
+          "contacts_shifted_to_conflict": 0,
+          "newly_induced_conflicts": 8,
+          "newly_induced_contacts": 1,
+          "persistent_contacts": 47,
+          "persistent_conflicts": 19,
+          "conflicts_resolved_to_safe": 0
+        }
+      },
+      {
+        "road_id": "thoppur-nh44-real",
+        "road_name": "NH-44 Thoppur Ghat \u00b7 Real Freight Grade (OSM)",
+        "region": "Dharmapuri District, Tamil Nadu",
+        "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+        "runs": 25,
+        "baseline_contacts": 2.8,
+        "plan_contacts": 2.92,
+        "contact_delta": 0.12,
+        "contact_ci": [
+          -0.155,
+          0.395
+        ],
+        "baseline_conflicts": 0.68,
+        "plan_conflicts": 0.96,
+        "conflict_delta": 0.28,
+        "dangerous_encounters_delta": 0.4,
+        "baseline_loss": 112.9,
+        "plan_loss": 116.21,
+        "transitions": {
+          "contacts_avoided_to_safe": 2,
+          "contacts_shifted_to_conflict": 7,
+          "newly_induced_conflicts": 9,
+          "newly_induced_contacts": 3,
+          "persistent_contacts": 61,
+          "persistent_conflicts": 8,
+          "conflicts_resolved_to_safe": 0
+        }
+      },
       {
         "road_id": "valparai",
         "road_name": "Valparai Ghat \u00b7 Hairpin 07",

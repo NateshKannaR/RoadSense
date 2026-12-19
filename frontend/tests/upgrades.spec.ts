@@ -19,6 +19,15 @@ test("navigation, District Intelligence, Road DNA, and Time Machine workspaces",
   await expect(page.locator(".scene canvas")).toBeVisible();
   await expect(page.getByRole("group", { name: "Quick camera presets" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Quick weather conditions" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Corridor quick selector" })).toBeVisible();
+  const roadpatchToggle = page.getByRole("button", { name: "With RoadPatch" });
+  await expect(roadpatchToggle).toBeEnabled({ timeout: 10_000 });
+  await roadpatchToggle.click();
+  await expect(roadpatchToggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Baseline (As-Is)" }).click();
+  await page.getByRole("button", { name: /SH-78 Valparai/ }).click();
+  await expect(page.getByLabel("Road corridor")).toHaveValue("valparai-sh78-real");
+  await page.getByRole("button", { name: /Valparai Hairpin 07/ }).click();
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(shotsDir, "01-mission-control.png") });
 

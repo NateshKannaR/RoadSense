@@ -24,10 +24,10 @@
 
 ---
 
-## Slide 4: District Intelligence & Road DNA Fingerprint
-- Import multiple corridors (`GeoJSON FeatureCollection`, `GPX`, `CSV`, offline `OSM`) with strict provenance labels (`Synthetic` vs `Imported` vs `Surveyed`).
-- **Road DNA** scores 10 structural risk axes (curvature, gradient, width, sight distance, obstructions, stopping margin, speed consistency, pedestrian exposure, heavy-vehicle braking, weather sensitivity).
-- Every flagged defect lists supporting measurements, missing data, confidence level, recommended field survey, and 1-click **Focus 3D Twin** navigation.
+## Slide 4: District Intelligence, Real OSM+DEM Corridors & Road DNA
+- Built with **8 preloaded corridors**: 4 real OpenStreetMap (ODbL) + Copernicus 30m DEM Tamil Nadu routes (`SH-78 Valparai`, `Kolli Hills 70-Hairpins`, `Kalhatti Ghat Ooty`, `NH-44 Thoppur`) plus 4 reproducible benchmark scenarios, alongside live **Import OSM Route** and MoRTH 2022 state benchmarks (`64,105` crashes / `17,884` fatalities in TN).
+- Strict provenance labels (`Synthetic` vs `Imported` vs `Surveyed`) ensure model outputs are never mispresented as verified crash blackspots.
+- **Road DNA** scores 10 structural risk axes and lets engineers click any flagged defect (**Focus 3D Twin**) to snap the camera directly to that chainage.
 
 ---
 
@@ -64,7 +64,7 @@
   - MILP selected **Improved road markings + Visibility improvements** (₹163,000 install, ₹15,800/yr upkeep); held-out robust loss improved **96.54 → 55.80**.
   - Contacts/run dropped **2.380 [2.261, 2.499] → 1.080 [0.976, 1.184]** (paired Δ **−1.300**).
   - Serious conflicts rose **1.170 → 2.010** (+0.840): **130 former contacts shifted into serious proximity conflicts** (avoiding collision) while 2 cleared to safe.
-- **4-Corridor Benchmark (25 seeds each):** Verified across Valparai (`−1.360` contacts/run), Ooty (`−1.320`), Rural Link (`−1.120`), and Village Crossing (`−0.040`).
+- **8-Corridor Benchmark (25 seeds × 8 corridors):** Contacts dropped across synthetic Valparai (`2.400 → 1.040`), Ooty (`1.960 → 0.640`), Rural Link (`2.160 → 1.040`), Village (`1.040 → 1.000`), and real SH-78 Valparai (`2.320 → 2.280`, robust loss `127.2 → 116.2`)—while applying Valparai's package to steeper/longer real switchbacks (Kalhatti `120.1 → 128.5`, Kolli Hills `95.5 → 98.6`) worsened outcomes, proving why corridor-specific MILP optimisation is required rather than cookie-cutter deployment.
 
 ---
 

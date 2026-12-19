@@ -51,6 +51,122 @@
   ],
   "corridors": [
     {
+      "road_id": "valparai-sh78-real",
+      "road_name": "SH-78 Valparai Ghat \u00b7 Real Hairpins (OSM)",
+      "region": "Anamalai Hills, Coimbatore, Tamil Nadu",
+      "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+      "runs": 25,
+      "baseline_contacts": 2.32,
+      "plan_contacts": 2.28,
+      "contact_delta": -0.04,
+      "contact_ci": [
+        -0.592,
+        0.512
+      ],
+      "baseline_conflicts": 0.8,
+      "plan_conflicts": 0.88,
+      "conflict_delta": 0.08,
+      "dangerous_encounters_delta": 0.04,
+      "baseline_loss": 127.21,
+      "plan_loss": 116.25,
+      "transitions": {
+        "contacts_avoided_to_safe": 10,
+        "contacts_shifted_to_conflict": 5,
+        "newly_induced_conflicts": 6,
+        "newly_induced_contacts": 7,
+        "persistent_contacts": 43,
+        "persistent_conflicts": 11,
+        "conflicts_resolved_to_safe": 2
+      }
+    },
+    {
+      "road_id": "kolli-hills-real",
+      "road_name": "Kolli Hills Ghat \u00b7 Real Switchbacks (OSM)",
+      "region": "Namakkal District, Eastern Ghats, Tamil Nadu",
+      "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+      "runs": 25,
+      "baseline_contacts": 1.76,
+      "plan_contacts": 2.12,
+      "contact_delta": 0.36,
+      "contact_ci": [
+        0.097,
+        0.623
+      ],
+      "baseline_conflicts": 1.4,
+      "plan_conflicts": 1.24,
+      "conflict_delta": -0.16,
+      "dangerous_encounters_delta": 0.2,
+      "baseline_loss": 95.47,
+      "plan_loss": 98.59,
+      "transitions": {
+        "contacts_avoided_to_safe": 0,
+        "contacts_shifted_to_conflict": 3,
+        "newly_induced_conflicts": 5,
+        "newly_induced_contacts": 0,
+        "persistent_contacts": 41,
+        "persistent_conflicts": 23,
+        "conflicts_resolved_to_safe": 0
+      }
+    },
+    {
+      "road_id": "ooty-kalhatti-real",
+      "road_name": "Kalhatti Ghat \u00b7 Real Ooty Descent (OSM)",
+      "region": "Nilgiris District, Tamil Nadu",
+      "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+      "runs": 25,
+      "baseline_contacts": 2.04,
+      "plan_contacts": 2.36,
+      "contact_delta": 0.32,
+      "contact_ci": [
+        0.035,
+        0.605
+      ],
+      "baseline_conflicts": 1.2,
+      "plan_conflicts": 1.08,
+      "conflict_delta": -0.12,
+      "dangerous_encounters_delta": 0.2,
+      "baseline_loss": 120.06,
+      "plan_loss": 128.46,
+      "transitions": {
+        "contacts_avoided_to_safe": 4,
+        "contacts_shifted_to_conflict": 0,
+        "newly_induced_conflicts": 8,
+        "newly_induced_contacts": 1,
+        "persistent_contacts": 47,
+        "persistent_conflicts": 19,
+        "conflicts_resolved_to_safe": 0
+      }
+    },
+    {
+      "road_id": "thoppur-nh44-real",
+      "road_name": "NH-44 Thoppur Ghat \u00b7 Real Freight Grade (OSM)",
+      "region": "Dharmapuri District, Tamil Nadu",
+      "source": "OpenStreetMap ODbL (OSRM) + Copernicus 30m DEM (Open-Meteo)",
+      "runs": 25,
+      "baseline_contacts": 2.8,
+      "plan_contacts": 2.92,
+      "contact_delta": 0.12,
+      "contact_ci": [
+        -0.155,
+        0.395
+      ],
+      "baseline_conflicts": 0.68,
+      "plan_conflicts": 0.96,
+      "conflict_delta": 0.28,
+      "dangerous_encounters_delta": 0.4,
+      "baseline_loss": 112.9,
+      "plan_loss": 116.21,
+      "transitions": {
+        "contacts_avoided_to_safe": 2,
+        "contacts_shifted_to_conflict": 7,
+        "newly_induced_conflicts": 9,
+        "newly_induced_contacts": 3,
+        "persistent_contacts": 61,
+        "persistent_conflicts": 8,
+        "conflicts_resolved_to_safe": 0
+      }
+    },
+    {
       "road_id": "valparai",
       "road_name": "Valparai Ghat \u00b7 Hairpin 07",
       "region": "Western Ghats, Tamil Nadu",

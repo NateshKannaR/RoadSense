@@ -248,7 +248,11 @@ export default function App() {
     [roads, setRoads] = useState<RoadSummary[]>([]);
   const [road, setRoad] = useState<Road>(),
     [analysis, setAnalysis] = useState<Analysis>(),
-    [baseline, setBaseline] = useState<Simulation>();
+    [baseline, setBaseline] = useState<Simulation>(),
+    [counterfactualSim, setCounterfactualSim] = useState<Simulation>(),
+    [missionMode, setMissionMode] = useState<"baseline" | "counterfactual">(
+      "baseline",
+    );
   const [library, setLibrary] = useState<Treatment[]>([]),
     [candidate, setCandidate] = useState<Intervention[]>(defaultCandidate);
   const [optimised, setOptimised] = useState<{
@@ -395,9 +399,49 @@ export default function App() {
     return () => abort.abort();
   }, [scenario, refetch]);
 
+  const missionPlan = useMemo(
+    () =>
+      optimised?.result.plan.length
+        ? optimised.result.plan
+        : candidate.length
+          ? candidate
+          : defaultCandidate,
+    [optimised, candidate],
+  );
+  const missionPlanSource = optimised?.result.plan.length
+    ? "MILP Optimal"
+    : candidate.length
+      ? "Studio Plan"
+      : "Delineation + Markers";
+  useEffect(() => {
+    if (!baseline) {
+      setCounterfactualSim(undefined);
+      return;
+    }
+    const abort = new AbortController();
+    api<Simulation>(
+      "/simulations",
+      { scenario, plan: missionPlan },
+      abort.signal,
+    )
+      .then((sim) => {
+        if (activeScenario.current === scenario) setCounterfactualSim(sim);
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setCounterfactualSim(undefined);
+      });
+    return () => abort.abort();
+  }, [baseline, scenario, missionPlan, refetch]);
+
+  const activeMissionSim =
+    missionMode === "counterfactual" && counterfactualSim
+      ? counterfactualSim
+      : baseline;
+
   function selectRoad(id: string) {
     setCandidate(candidate.map(({ at, ...item }) => item));
     setVariant("delineation");
+    setMissionMode("baseline");
     setChanges({ road_id: id, speed: null });
   }
   function importRoad(imported: Road) {
@@ -710,6 +754,51 @@ export default function App() {
           )}
           {page === "mission-control" && (
             <div className="stack mission">
+              <div
+                className="corridor-strip"
+                role="group"
+                aria-label="Corridor quick selector"
+              >
+                <span className="strip-label">CORRIDORS</span>
+                <div className="strip-pills">
+                  {[
+                    { id: "valparai", label: "Valparai Hairpin 07", tag: "Benchmark" },
+                    { id: "valparai-sh78-real", label: "SH-78 Valparai", tag: "OSM+DEM" },
+                    { id: "kolli-hills-real", label: "Kolli Hills", tag: "OSM+DEM" },
+                    { id: "ooty-kalhatti-real", label: "Kalhatti Ooty", tag: "OSM+DEM" },
+                    { id: "thoppur-nh44-real", label: "NH-44 Thoppur", tag: "OSM+DEM" },
+                  ]
+                    .filter((item) => roads.some((r) => r.id === item.id))
+                    .map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={
+                          "strip-pill" +
+                          (scenario.road_id === item.id ? " active" : "")
+                        }
+                        onClick={() => selectRoad(item.id)}
+                      >
+                        <span>{item.label}</span>
+                        <small
+                          className={
+                            item.tag === "OSM+DEM" ? "tag-real" : "tag-bench"
+                          }
+                        >
+                          {item.tag}
+                        </small>
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    className="strip-pill strip-more"
+                    onClick={() => navigate("district-intelligence")}
+                  >
+                    <span>District Map ({roads.length})</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+              </div>
               <MissionMetrics analysis={analysis} road={road} />
               <div className={"mission-grid" + (!hudVisible ? " cinema" : "")}>
                 <div className="stack">
@@ -717,7 +806,17 @@ export default function App() {
                     <Stage
                       road={road}
                       scenario={scenario}
-                      simulation={baseline}
+                      simulation={activeMissionSim}
+                      variant={
+                        missionMode === "counterfactual"
+                          ? "intervention"
+                          : "baseline"
+                      }
+                      title={
+                        missionMode === "counterfactual"
+                          ? `Digital Twin · ${missionPlanSource}`
+                          : "Digital Twin"
+                      }
                       analysis={analysis}
                       focusChainage={focusChainage}
                       onClearFocus={() => setFocusChainage(null)}
@@ -735,14 +834,22 @@ export default function App() {
                     </Panel>
                   )}
                   <EventTimeline
-                    events={baseline?.events || []}
-                    onReplay={() => openReplay()}
+                    events={activeMissionSim?.events || []}
+                    onReplay={() =>
+                      openReplay(
+                        missionMode === "counterfactual" && optimised
+                          ? "optimised"
+                          : missionMode === "counterfactual"
+                            ? "candidate"
+                            : "delineation",
+                      )
+                    }
                   />
                 </div>
                 {hudVisible && (
                   <div className="stack mission-wing">
                     <Telemetry
-                      simulation={baseline}
+                      simulation={activeMissionSim}
                       scenario={scenario}
                       inspectedVehicle={inspectedVehicle}
                       onInspectVehicle={(id) =>
@@ -751,24 +858,99 @@ export default function App() {
                     />
                     <Hazards analysis={analysis} onOpen={openCompiler} />
                     <Panel
-                      title="Intervention Status"
+                      title="Counterfactual Twin"
                       icon={<ClipboardList size={17} />}
+                      action={
+                        <span className="count-chip">{missionPlanSource}</span>
+                      }
                     >
-                      <div className="intervention-state">
-                        <span className="status-dot" />
-                        <div>
-                          <strong>Baseline active</strong>
-                          <p>
-                            {candidate.length} studio items staged ·{" "}
-                            {optimised ? "MILP plan ready" : "No MILP run yet"}
-                          </p>
-                        </div>
+                      <div className="twin-mode-toggle" role="group" aria-label="Mission twin mode">
                         <button
-                          className="icon bare"
-                          aria-label="Open Intervention Studio"
+                          type="button"
+                          className={
+                            "mode-btn" +
+                            (missionMode === "baseline" ? " active" : "")
+                          }
+                          aria-pressed={missionMode === "baseline"}
+                          onClick={() => setMissionMode("baseline")}
+                        >
+                          Baseline (As-Is)
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            "mode-btn" +
+                            (missionMode === "counterfactual" ? " active" : "")
+                          }
+                          aria-pressed={missionMode === "counterfactual"}
+                          disabled={!counterfactualSim}
+                          onClick={() => setMissionMode("counterfactual")}
+                        >
+                          With RoadPatch
+                        </button>
+                      </div>
+                      {baseline && counterfactualSim ? (
+                        <div className="mission-delta-grid">
+                          <div>
+                            <small>Contacts</small>
+                            <strong
+                              className={
+                                counterfactualSim.metrics.collisions <
+                                baseline.metrics.collisions
+                                  ? "delta-good"
+                                  : ""
+                              }
+                            >
+                              {baseline.metrics.collisions} →{" "}
+                              {counterfactualSim.metrics.collisions}
+                            </strong>
+                          </div>
+                          <div>
+                            <small>Conflicts</small>
+                            <strong>
+                              {baseline.metrics.conflicts} →{" "}
+                              {counterfactualSim.metrics.conflicts}
+                            </strong>
+                          </div>
+                          <div>
+                            <small>Stop margin</small>
+                            <strong>
+                              {baseline.metrics.min_stopping_margin != null
+                                ? baseline.metrics.min_stopping_margin.toFixed(1)
+                                : "—"}{" "}
+                              →{" "}
+                              {counterfactualSim.metrics.min_stopping_margin != null
+                                ? counterfactualSim.metrics.min_stopping_margin.toFixed(1)
+                                : "—"}{" "}
+                              m
+                            </strong>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="intervention-state">
+                          <span className="status-dot" />
+                          <div>
+                            <strong>Baseline active</strong>
+                            <p>Computing matched counterfactual preview…</p>
+                          </div>
+                        </div>
+                      )}
+                      <div className="mission-wing-actions">
+                        <button
+                          type="button"
+                          className="button small primary"
+                          onClick={() =>
+                            openReplay(optimised ? "optimised" : "candidate")
+                          }
+                        >
+                          <GitCompareArrows size={14} /> Side-by-Side
+                        </button>
+                        <button
+                          type="button"
+                          className="button small"
                           onClick={() => navigate("intervention-studio")}
                         >
-                          <ArrowRight size={16} />
+                          <Layers3 size={14} /> Tune Studio
                         </button>
                       </div>
                     </Panel>

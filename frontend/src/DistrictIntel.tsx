@@ -1297,10 +1297,10 @@ const DEMO_STEPS = [
     range: "90–105s",
     startSec: 90,
     endSec: 105,
-    title: "District Prioritisation & 100-Seed Evidence",
+    title: "8-Corridor Priority & 100-Seed Evidence",
     page: "research-lab",
     summary:
-      "Across 500 matched runs (100 seeds × 5 treatments), contacts drop 2.380 → 1.080/run while serious conflicts shift 1.170 → 2.010/run as avoided collisions move into proximity conflicts.",
+      "District network ranks 4 real Tamil Nadu OSM+DEM corridors (SH-78 Valparai, Kolli Hills, Kalhatti, NH-44 Thoppur) alongside 4 benchmarks. Across 500 matched Valparai runs, contacts drop 2.380 → 1.080/run while showing the contact-to-conflict shift transparently.",
   },
   {
     id: 6,
